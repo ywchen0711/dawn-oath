@@ -18,8 +18,10 @@
   function Builder() { this.parts = {}; }
   Builder.prototype.add = function (kind, col, x, y, z, sx, sy, sz, ry, o) {
     var k = kind + '|' + col + '|' + (o ? JSON.stringify(o) : '');
-    (this.parts[k] = this.parts[k] || { kind: kind, col: col, o: o, list: [] }).list.push([x, y, z, sx, sy, sz, ry || 0]);
+    (this.parts[k] = this.parts[k] || { kind: kind, col: col, o: o, list: [] }).list.push([x, y, z, sx, sy, sz, ry || 0, this.rx || 0, this.rz || 0]);
   };
+  // 斜放、橫放的零件：rx、rz 是繞 X、Z 軸的角度
+  Builder.prototype.tilt = function (rx, rz, fn) { this.rx = rx; this.rz = rz; fn(); this.rx = 0; this.rz = 0; };
   Builder.prototype.stud = function (col, x, y, z) { this.add('stud', col, x, y, z, 1, 1, 1); };
   Builder.prototype.build = function () {
     var g = new T.Group(), G = geos(), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3();
@@ -27,7 +29,7 @@
       var p = this.parts[k], o = p.o || {}, mat;
       if (o.op) mat = B.trans(p.col, o.op); else if (o.glow) mat = new T.MeshStandardMaterial({ color: p.col, emissive: new T.Color(p.col), emissiveIntensity: o.glow, roughness: .4 }); else if (o.metal) mat = B.metal(p.col); else mat = B.mat(p.col);
       var im = new T.InstancedMesh(G[p.kind], mat, p.list.length);
-      p.list.forEach(function (a, i) { e.set(0, a[6], 0); q.setFromEuler(e); m4.compose(v.set(a[0], a[1], a[2]), q, s.set(a[3], a[4], a[5])); im.setMatrixAt(i, m4); });
+      p.list.forEach(function (a, i) { e.set(a[7], a[6], a[8]); q.setFromEuler(e); m4.compose(v.set(a[0], a[1], a[2]), q, s.set(a[3], a[4], a[5])); im.setMatrixAt(i, m4); });
       im.castShadow = !o.op && p.kind !== 'stud'; im.receiveShadow = true;
       g.add(im);
     }

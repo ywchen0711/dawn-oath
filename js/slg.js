@@ -118,7 +118,7 @@
       boss: { hek: '王女就在這裡！抓住她，皇帝陛下重重有賞！', banks: '嘿，別怪我，我只是收錢辦事。' },
     },
   ];
-  CH.push.apply(CH, CH2());
+  CH.push.apply(CH, CH2()); CH.push.apply(CH, CH3());
   function CH2() { return [
     {
       name: '第二章　邊境之森', burn: true, obj: { type: 'seize', at: [22, 6], txt: '緹雅抵達邊境要塞的城門並「佔領」' },
@@ -182,8 +182,67 @@
       ],
     },
   ]; }
+  function CH3() { return [
+    {
+      name: '第三章　羽翼之峰', obj: { type: 'boss', boss: 'boss', txt: '擊破獵羽隊長卡賽爾' },
+      map: [
+        'MMMMMMMMhh***MMMMMhhMMMM',
+        'MMM***ff***rrrr**hh*F*MM',
+        'MM**f***rrr*V*rr*****r*M',
+        'M**ff**rr**hh**rr**hh*rM',
+        'M*****rr**ff**hhrr****rM',
+        '**hh*rr****ff***rrrrrrrM',
+        '***~~~=~~~~~~~=~~~~s***M',
+        '**rrrr****ff****rr*hh**M',
+        '*rr*****hh****ff****F**M',
+        'rr**ff*****V****hh*****M',
+        '*r**fff***hh***ff***hh*M',
+        '**F**f*****ff*****MMMMMM',
+        'MMMMMM**hhMMMMMMMMMMMMMM',
+      ],
+      deploy: [[0, 9], [1, 9], [1, 10], [2, 8], [1, 8], [0, 10]],
+      rreinf: { from: 4, chance: .3, max: 2 },
+      enemies: [
+        { id: 'imp_spear', x: 5, y: 4, lv: 4 }, { id: 'imp_bow', x: 8, y: 2, lv: 4 }, { id: 'imp_sword', x: 4, y: 7, lv: 4, pers: 'reckless' },
+        { id: 'imp_mage', x: 10, y: 8, lv: 4, ai: 'wait' }, { id: 'imp_cav', x: 9, y: 9, lv: 4, pers: 'hunter' },
+        { id: 'imp_spear', x: 14, y: 6, lv: 5, ai: 'guard', pers: 'cautious' }, { id: 'imp_bow', x: 13, y: 3, lv: 5 }, { id: 'imp_spear', x: 12, y: 3, lv: 5, ai: 'guard' },
+        { id: 'imp_sword', x: 16, y: 5, lv: 5 }, { id: 'imp_cav', x: 18, y: 4, lv: 5, ai: 'wait', pers: 'hunter', iq: 3 },
+        { id: 'imp_mage', x: 19, y: 2, lv: 5, ai: 'wait' }, { id: 'imp_spear', x: 20, y: 3, lv: 5, ai: 'guard' }, { id: 'imp_bow', x: 22, y: 4, lv: 5, ai: 'guard' },
+        { id: 'kassel', x: 21, y: 2, lv: 7, boss: 1, ai: 'guard', uid: 'boss', pers: 'hunter', iq: 3 },
+      ],
+      reinf: [{ at: [20, 8], from: 3, every: 3, max: 2, units: ['imp_sword', 'imp_bow'], lv: 5 }],
+      visit: [
+        { x: 12, y: 2, style: 'blue', join: { id: 'liun', lv: 4 }, say: [['琉恩', '……人類。又是人類。要殺就殺，羽族不會求饒。'], ['緹雅', '我不是來殺你的。籠子的鎖，我已經打開了。'], ['琉恩', '……為什麼？'], ['緹雅', '因為帝國奪走了我的國家。我知道被關起來、被追著跑是什麼感覺。'], ['琉恩', '……哼。我不相信人類。但我更想親手把那個獵羽的傢伙射下來。'], ['琉恩', '借妳的路走一段。別誤會，只是一段。']] },
+        { x: 11, y: 9, style: 'home', item: 'mana', say: [['山村老人', '羽族的孩子被抓走好幾個了……我們只能躲著。這瓶藥，給你們。']] },
+      ],
+      boss: { kassel: '王女？無所謂。我只對羽毛有興趣——妳身邊那隻小鳥，我要定了。' },
+      turn: {
+        2: [{ joinUnit: { id: 'sila', x: 0, y: 5, lv: 5 } }, { say: [['席菈', '灰爪，降落——！'], ['羅文', '……席菈？！妳怎麼會在這裡！'], ['席菈', '囉嗦。帝國要我的部隊去獵羽族，我拒絕了，現在是逃兵。'], ['席菈', '卡賽爾那傢伙在山頂上。他手上的弓，射下過我三個同伴。'], ['緹雅', '和我們一起走吧。'], ['席菈', '……先說好，我記帳的。救命之恩，一筆一筆算。']] }],
+        5: [{ spawn: [{ id: 'imp_cav', x: 17, y: 11, lv: 5, pers: 'hunter' }, { id: 'imp_bow', x: 10, y: 0, lv: 5 }] }, { say: [['卡賽爾', '別讓他們把籠子裡的貨帶走。包圍！']] }],
+      },
+      intro: [
+        [NAR, '王都陷落後的第十天。艾爾瓦北方，羽翼之峰的山口。'],
+        ['葛雷翰', '過了這座山，就是羽族的領地。信上說的「天空的誓約」，也許就在那裡。'],
+        ['伊薩克', '……雪地上有腳印，還有羽毛。很多羽毛。'],
+        ['艾希琳', '風在哭。山上有人被關起來了。'],
+        [NAR, '帝國的「獵羽隊」佔據了山口。他們把抓到的羽族關進籠子，要送往南方的星脈熔爐。'],
+        ['緹雅', '不能讓他們把人帶走。……要突破山口，也得先打倒那些獵人。'],
+        [NAR, '【勝利條件】擊破山頂的獵羽隊長卡賽爾。緹雅被擊破就會失敗。'],
+        [NAR, '【提示】雪地走起來很慢，盡量走山道。北邊有關著羽族的籠子（可以拜訪），山腳的村子也能拜訪。帝國的營寨會派增援，山裡也可能冒出零星的援軍。'],
+      ],
+      outro: [
+        [NAR, '卡賽爾的弓斷成兩截，掉進雪裡。山口的帝國旗被風捲走。'],
+        ['琉恩', '……射下來了。'],
+        ['席菈', '我的三個同伴，算是有人替他們討回來了。'],
+        ['緹雅', '琉恩，接下來你要回族裡吧？'],
+        ['琉恩', '族裡的長老不會讓人類上山的。……不過，我可以帶路到雲門。剩下的，你們自己去說。'],
+        [NAR, '雲門之後，是羽族的天空城。那裡藏著三百年前，人類與羽族立下的誓約。'],
+        ['緹雅', '……晨曦誓約。手背上的印記，又在發燙了。'],
+      ],
+    },
+  ]; }
   var DEATH = {
-    graham: '殿下……請……活下去……', mire: '對不起……我……治不好自己……', rowan: '栗子……快跑……', banks: '哈……這下……收不到錢了……', isaac: '……還沒……射中他……', ashlyn: '森林……對不起……',
+    graham: '殿下……請……活下去……', mire: '對不起……我……治不好自己……', rowan: '栗子……快跑……', banks: '哈……這下……收不到錢了……', isaac: '……還沒……射中他……', ashlyn: '森林……對不起……', sila: '灰爪……對不起……飛不動了……', liun: '天空……好遠……',
   };
 
   // ════════════════ 存檔 ════════════════
@@ -764,7 +823,7 @@
     cautious: { n: '謹慎', d: '只打有把握的仗，站好地形，HP 低就撤退到營寨或森林。', kill: 1, finish: .8, soft: .5, lord: .5, terrain: 1.3, team: 1, safety: 1.3, min: 55, retreat: .45 },
     tactician: { n: '軍師', d: '和同伴一起推進、爭取支援，避開包圍，優先打王女。', kill: 1.2, finish: 1, soft: 1, lord: 1.2, terrain: 1, team: 1.6, safety: .8, min: 35 },
   };
-  var DEFPERS = { imp_sword: ['reckless', 'hunter'], imp_spear: ['cautious', 'tactician'], imp_bow: ['hunter', 'cautious'], imp_cav: ['reckless', 'hunter'], imp_mage: ['tactician', 'cautious'], hek: ['reckless'], brand: ['tactician'] };
+  var DEFPERS = { imp_sword: ['reckless', 'hunter'], imp_spear: ['cautious', 'tactician'], imp_bow: ['hunter', 'cautious'], imp_cav: ['reckless', 'hunter'], imp_mage: ['tactician', 'cautious'], hek: ['reckless'], brand: ['tactician'], kassel: ['hunter'] };
   function assignPers(u, o) {
     var list = DEFPERS[u.id] || ['reckless', 'hunter', 'cautious', 'tactician'];
     u.pers = o.pers || list[(Math.random() * list.length) | 0];

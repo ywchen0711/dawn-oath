@@ -80,7 +80,7 @@ for (let guard = 0; guard < 400; guard++) {
 log.forEach(l => console.log('     ', JSON.stringify(l)));
 console.log('      last', await ev(() => { const M = Sango.SLG.state(); return 'ch' + M.ch + ' t' + M.turn + ' ph' + M.phase + ' busy' + M.busy + ' st ' + M.st + ' ' + M.units.filter(u => u.hp > 0).map(u => u.side + u.id + '@' + u.x + ',' + u.y).join(' ') + ' UI ' + document.getElementById('slg-ui').textContent.slice(0, 80); }));
 const wins = log.filter(l => l.r === 'win').map(l => l.ch);
-ok(wins.length === 2, 'bot cleared chapters ' + JSON.stringify(wins) + ' in ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
+ok(wins.length === 3, 'bot cleared chapters ' + JSON.stringify(wins) + ' in ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
 await shot('slg-end');
 ok(!errs.length, 'no errors ' + errs.slice(0, 5).join(' | '));
 await b.close();

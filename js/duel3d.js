@@ -5,7 +5,7 @@
   var O = window.Oath = window.Oath || {}, T = window.THREE;
   var D = O.D3 = {};
   var A = 40 * Math.PI / 180, SA = Math.sin(A), CA = Math.cos(A), FS = .68; // 鏡頭俯角、人偶大小
-  var R = null, cam, scene, key = '', figs = new Map(), cvs, failed = false, fireTick = null, smokeTick = null;
+  var millMesh = [], R = null, cam, scene, key = '', figs = new Map(), cvs, failed = false, fireTick = null, smokeTick = null;
   D.on = function () { return !failed && O.view3d !== false && !!T && !!O.B3; };
   function W(x, y) { return new T.Vector3(x - 16, 0, (y - 9) / SA); }
   D.W = W;
@@ -102,15 +102,84 @@
       else { b.add('sph', ['#3a5a32', '#44663a', '#4e7040'][(r() * 3) | 0], p.x, 1.7 * s, p.z, 1.9 * s, 1.6 * s, 1.9 * s); b.add('sph', '#4e7040', p.x + .4 * s, 2.2 * s, p.z - .2 * s, 1.1 * s, 1 * s, 1.1 * s); }
     }
     function rock(p, s, col) { col = col || '#7e7a70'; b.add('box', O.shade(col, -.1), p.x, 0, p.z, 1.0 * s, .5 * s, .8 * s, r()); b.add('box', col, p.x - .15 * s, .5 * s, p.z, .6 * s, .3 * s, .5 * s, r()); }
-    function flower(p) { b.add('cyl', ['#c8a040', '#b85a4a', '#d8d0c0'][(r() * 3) | 0], p.x, .17, p.z, .4, .12, .4); }
-    function edgeY() { return r() < .5 ? .3 + r() * 1.8 : 16.6 + r() * 1.2; }
-    if (terr === 'plain') { for (var i = 0; i < 7; i++) tree(at(1 + r() * 30, .2 + r() * 1.4), 1.1, r() < .3); for (var i2 = 0; i2 < 5; i2++) rock(at(r() * 32, edgeY()), .8 + r() * .5); for (var i3 = 0; i3 < 30; i3++) flower(at(r() * 32, r() * 18)); }
-    if (terr === 'forest') { for (var j = 0; j < 22; j++) tree(at(r() * 32, -.2 + r() * 2), 1.1 + r() * .3, r() < .5); for (var j2 = 0; j2 < 8; j2++) tree(at(r() < .5 ? r() * 2 : 30 + r() * 2, 4 + r() * 10), 1, r() < .5); for (var j3 = 0; j3 < 7; j3++) { var tx = r() * 32; if (Math.abs(tx - 16) > 4) tree(at(tx, 16.8 + r() * 1.2), 1, r() < .5); } for (var j4 = 0; j4 < 5; j4++) rock(at(r() * 32, r() * 18), .6, '#6a6a5a'); }
-    if (terr === 'hill') { for (var h = 0; h < 6; h++) { var p = at(r() * 32, edgeY()); for (var l = 0; l < 3; l++) b.add('box', ['#6e6650', '#7a7258', '#847c60'][l], p.x - l * .3, l * .45, p.z, 4.5 - l * 1.3, .45, 3 - l * .8); } for (var h2 = 0; h2 < 12; h2++) rock(at(r() * 32, r() * 18), .7 + r() * .9); }
-    if (terr === 'river') { for (var rv = 0; rv < 6; rv++) tree(at(r() < .5 ? r() * 10 : 22 + r() * 10, .3 + r() * 1.2), 1, false); for (var rv2 = 0; rv2 < 20; rv2++) flower(at(r() * 32, r() * 18)); }
-    if (terr === 'snow') { for (var s = 0; s < 10; s++) tree(at(r() * 32, .2 + r() * 1.6), 1.1, true, true); for (var s2 = 0; s2 < 8; s2++) rock(at(r() * 32, r() * 18), .9, '#8a8e92'); }
+    function flower(p) { b.add('cyl', ['#c8a040', '#b85a4a', '#d8d0c0', '#9a7ab0'][(r() * 4) | 0], p.x, .17, p.z, .4, .12, .4); b.add('cyl', '#5e7a3e', p.x, 0, p.z, .12, .17, .12); }
+    function edgeY() { return r() < .55 ? .2 + r() * 2.2 : 16.6 + r() * 1.3; }
+    function band() { return at(r() * 32, edgeY()); }
+    function sideP() { return at(r() < .5 ? r() * 2.2 : 29.8 + r() * 2.2, 3 + r() * 12); }
+    // ─── 小道具 ───
+    function tuft(p, col) { col = col || '#6e8a44'; for (var i = 0; i < 3; i++) b.add('cone', i ? O.shade(col, .1) : col, p.x + (i - 1) * .18, .1, p.z + (r() - .5) * .2, .18, .5 + r() * .3, .18); }
+    function bush(p, col) { col = col || '#4a6a38'; b.add('sph', col, p.x, .35, p.z, 1.3, .9, 1.1); b.add('sph', O.shade(col, .12), p.x + .35, .55, p.z - .1, .8, .7, .8); b.add('sph', O.shade(col, -.08), p.x - .4, .4, p.z + .1, .7, .6, .7); }
+    function barrel(p) { b.add('cyl', '#7a5434', p.x, 0, p.z, .7, .9, .7); b.add('cyl', '#5a5a5e', p.x, .15, p.z, .74, .08, .74); b.add('cyl', '#5a5a5e', p.x, .67, p.z, .74, .08, .74); b.add('cyl', '#6a4a2e', p.x, .9, p.z, .62, .04, .62); }
+    function crate(p, s) { s = s || 1; var ry = r(); b.add('box', '#9a7a4e', p.x, 0, p.z, .8 * s, .8 * s, .8 * s, ry); b.add('box', '#7a5a36', p.x, .78 * s, p.z, .84 * s, .06, .84 * s, ry); }
+    function crates(p) { crate(p); crate({ x: p.x + .85, z: p.z + .1 }); crate({ x: p.x + .4, z: p.z }, .8); b.add('box', '#9a7a4e', p.x + .4, .8, p.z, .64, .64, .64, .3); }
+    function fence(x0, x1, y) { var p0 = at(x0, y), p1 = at(x1, y); for (var X = p0.x; X <= p1.x; X += 1.2) { b.add('box', '#7a5a3a', X, 0, p0.z, .16, .9, .16); } b.add('box', '#8a6a44', (p0.x + p1.x) / 2, .55, p0.z, p1.x - p0.x, .1, .08); b.add('box', '#8a6a44', (p0.x + p1.x) / 2, .25, p0.z, p1.x - p0.x, .1, .08); }
+    function hay(p) { b.add('cyl', '#c8a860', p.x, 0, p.z, 1.1, .8, 1.1); b.add('cyl', '#b89a50', p.x, .8, p.z, .9, .15, .9); }
+    function cart(p) {
+      b.add('box', '#8a6a44', p.x, .45, p.z, 2.0, .2, 1.1); b.add('box', '#7a5a3a', p.x, .65, p.z - .5, 2.0, .35, .08); b.add('box', '#7a5a3a', p.x, .65, p.z + .5, 2.0, .35, .08);
+      b.tilt(Math.PI / 2, 0, function () { [-1, 1].forEach(function (sZ) { b.add('cyl', '#5a3e28', p.x - .5, .45, p.z + sZ * .6 - (sZ > 0 ? 0 : .12), .8, .12, .8); }); });
+      b.tilt(0, Math.PI / 2 - .25, function () { b.add('box', '#7a5a3a', p.x + 1.0, .5, p.z - .25, .08, 1.2, .08); b.add('box', '#7a5a3a', p.x + 1.0, .5, p.z + .25, .08, 1.2, .08); });
+      hay({ x: p.x - .3, z: p.z }); 
+    }
+    function logH(p, len) { len = len || 2; b.tilt(0, Math.PI / 2, function () { b.add('cyl', '#6a4a2e', p.x + len / 2, .32, p.z, .55, len, .55); }); }
+    function stump(p) { b.add('cyl', '#6a4a2e', p.x, 0, p.z, .7, .4, .7); b.add('cyl', '#b89a6a', p.x, .4, p.z, .6, .03, .6); }
+    function mush(p) { b.add('cyl', '#e0d8c8', p.x, 0, p.z, .14, .25, .14); b.add('sph', r() < .5 ? '#b84a3a' : '#c8a050', p.x, .28, p.z, .4, .22, .4); }
+    function banner(p, col) { b.add('cyl', '#4a3422', p.x, 0, p.z, .12, 2.6, .12); b.add('box', col, p.x + .35, 1.6, p.z, .66, .9, .04); b.add('box', '#c8a050', p.x + .35, 2.0, p.z + .02, .2, .14, .02); b.add('sph', '#c8a050', p.x, 2.62, p.z, .16, .16, .16); }
+    function tent(p, col) { b.add('prism', col || '#a08a62', p.x, 0, p.z, 2.4, 1.8, 2.0); b.add('box', '#3a2a1c', p.x, 0, p.z + 1.0, .6, .9, .02); b.add('cyl', '#4a3422', p.x, 1.6, p.z, .06, .6, .06); }
+    function campfire(p) { for (var i = 0; i < 5; i++) { var a = i / 5 * 6.283; b.add('box', '#7e7a70', p.x + Math.cos(a) * .45, 0, p.z + Math.sin(a) * .45, .3, .2, .3, a); } b.tilt(.0, .5, function () { b.add('cyl', '#5a3e28', p.x - .15, .05, p.z, .14, .6, .14); }); b.tilt(0, -.5, function () { b.add('cyl', '#5a3e28', p.x + .15, .05, p.z, .14, .6, .14); }); fires.push(new T.Vector3(p.x, .2, p.z)); }
+    function well(p) { b.add('cyl', '#8a8680', p.x, 0, p.z, 1.3, .7, 1.3); b.add('cyl', '#2e4a5e', p.x, .55, p.z, 1.0, .16, 1.0); [-1, 1].forEach(function (sX) { b.add('box', '#6a4a2e', p.x + sX * .55, .7, p.z, .12, 1.1, .12); }); b.add('prism', '#8a4a36', p.x, 1.75, p.z, 1.6, .6, 1.0); }
+    function sign(p) { b.add('box', '#6a4a2e', p.x, 0, p.z, .12, 1.2, .12); b.add('box', '#9a7a4e', p.x + .2, .85, p.z, .8, .3, .06, -.15); }
+    function pillar(p, broken) { b.add('box', '#a8a49a', p.x, 0, p.z, .9, .25, .9); var h = broken ? .8 + r() * 1.2 : 2.6; b.add('cyl', '#b8b4aa', p.x, .25, p.z, .6, h, .6); if (!broken) b.add('box', '#a8a49a', p.x, .25 + h, p.z, .9, .25, .9); else b.add('box', '#a8a49a', p.x + .7, 0, p.z + .3, .5, .35, .5, r()); }
+    function lamp(p) { b.add('box', '#3a3632', p.x, 0, p.z, .14, 2.0, .14); b.add('box', '#3a3632', p.x, 2.0, p.z, .36, .08, .36); b.add('box', '#f0c060', p.x, 2.08, p.z, .26, .3, .26, 0, night ? { glow: 1.4 } : { op: .7 }); if (night) lamps.push(new T.Vector3(p.x, 2.3, p.z)); }
+    function rack(p) { b.add('box', '#6a4a2e', p.x, 0, p.z, 1.4, .1, .4); b.add('box', '#6a4a2e', p.x - .6, 0, p.z, .1, 1.2, .1); b.add('box', '#6a4a2e', p.x + .6, 0, p.z, .1, 1.2, .1); b.add('box', '#6a4a2e', p.x, 1.1, p.z, 1.4, .08, .1); for (var i = 0; i < 3; i++) b.add('box', '#9a9ea4', p.x - .35 + i * .35, .1, p.z + .05, .04, 1.3, .04, 0, { metal: 1 }); }
+    function reeds(p) { for (var i = 0; i < 5; i++) { b.add('cyl', '#7a8a50', p.x + (r() - .5) * .6, 0, p.z + (r() - .5) * .4, .05, .8 + r() * .5, .05); } b.add('cyl', '#6a4a2e', p.x, .9, p.z, .1, .25, .1); }
+    function snowman(p) { b.add('sph', '#eef0f2', p.x, .45, p.z, .95, .9, .95); b.add('sph', '#eef0f2', p.x, 1.15, p.z, .65, .62, .65); b.add('cone', '#d87a3a', p.x, 1.15, p.z + .32, .1, .25, .1); b.add('cyl', '#2a2a2e', p.x, 1.45, p.z, .45, .3, .45); }
+    function boulder(p, s) { s = s || 1; b.add('sph', '#7e7a70', p.x, .35 * s, p.z, 1.6 * s, 1.1 * s, 1.3 * s); b.add('sph', '#8e8a80', p.x + .3 * s, .7 * s, p.z - .2 * s, .9 * s, .6 * s, .8 * s); }
+    function deadTree(p) { b.add('cyl', '#5a4a3a', p.x, 0, p.z, .3, 2.2, .3); b.tilt(0, .7, function () { b.add('cyl', '#5a4a3a', p.x, 1.4, p.z, .14, .9, .14); }); b.tilt(0, -.8, function () { b.add('cyl', '#5a4a3a', p.x, 1.0, p.z, .12, .7, .12); }); }
+    function stall(p, col) { b.add('box', '#8a6a44', p.x, 0, p.z, 2.0, .8, .9); [-1, 1].forEach(function (sX) { b.add('box', '#6a4a2e', p.x + sX * .95, 0, p.z - .4, .1, 1.9, .1); b.add('box', '#6a4a2e', p.x + sX * .95, 0, p.z + .4, .1, 1.9, .1); }); for (var i = 0; i < 4; i++) b.add('box', i % 2 ? '#e4dcc8' : col, p.x - .75 + i * .5, 1.9, p.z, .5, .12, 1.1); for (var j = 0; j < 4; j++) b.add('sph', ['#c8a040', '#b85a4a', '#7a9a4a'][j % 3], p.x - .6 + j * .4, .85, p.z + .15, .3, .25, .3); }
+    function fountain(p) { b.add('cyl', '#a8a49a', p.x, 0, p.z, 2.6, .5, 2.6); b.add('cyl', '#5a8aa8', p.x, .42, p.z, 2.2, .1, 2.2, 0, { op: .7 }); b.add('cyl', '#b8b4aa', p.x, .5, p.z, .5, 1.1, .5); b.add('cyl', '#a8a49a', p.x, 1.6, p.z, 1.2, .2, 1.2); b.add('cyl', '#8ab0c8', p.x, 1.75, p.z, .9, .08, .9, 0, { op: .7 }); }
+    function windmill(p) { b.add('cyl', '#c8b896', p.x, 0, p.z, 1.8, 3.2, 1.8); b.add('cone', '#8a4a36', p.x, 3.2, p.z, 2.2, 1.2, 2.2); b.add('box', '#5a3a24', p.x, 0, p.z + .9, .5, .9, .06); var hub = new T.Vector3(p.x, 2.7, p.z + 1.0); mills.push(hub); }
+    var lamps = [], mills = [];
+    // ─── 各地形 ───
+    var grass = ['#6e8a44', '#7a9450', '#5e7a3e'];
+    if (terr === 'plain') {
+      for (var i = 0; i < 6; i++) tree(at(1 + r() * 30, .1 + r() * 1.4), 1.1, r() < .3);
+      fence(2, 10, 2.4); fence(20, 29, 2.4); hay(at(12, 1.6)); hay(at(13.4, 2.0)); cart(at(23, 17.2)); windmill(at(27.5, 1.6));
+      for (var i2 = 0; i2 < 4; i2++) bush(sideP()); for (var i3 = 0; i3 < 34; i3++) flower(at(r() * 32, r() * 18)); for (var i4 = 0; i4 < 30; i4++) tuft(at(r() * 32, r() * 18), grass[i4 % 3]);
+      for (var i5 = 0; i5 < 4; i5++) rock(band(), .7 + r() * .4); sign(at(6, 16.8)); stump(at(15, 17.4)); barrel(at(9, 17.1));
+    }
+    if (terr === 'forest') {
+      for (var j = 0; j < 22; j++) tree(at(r() * 32, -.2 + r() * 2), 1.1 + r() * .3, r() < .5);
+      for (var j2 = 0; j2 < 8; j2++) tree(sideP(), 1, r() < .5);
+      for (var j3 = 0; j3 < 7; j3++) { var tx = r() * 32; if (Math.abs(tx - 16) > 4) tree(at(tx, 16.8 + r() * 1.2), 1, r() < .5); }
+      for (var j4 = 0; j4 < 6; j4++) bush(at(r() * 32, edgeY()), '#3e5e32'); for (var j5 = 0; j5 < 10; j5++) mush(at(r() * 32, r() * 18)); for (var j6 = 0; j6 < 4; j6++) stump(band());
+      logH(at(8, 16.9), 2.4); logH(at(24, 2.2), 2.0); for (var j7 = 0; j7 < 24; j7++) tuft(at(r() * 32, r() * 18), '#4e6a38'); for (var j8 = 0; j8 < 4; j8++) rock(at(r() * 32, r() * 18), .5, '#6a6a5a');
+      if (!night) campfire(at(4, 16.8)); else campfire(at(4, 16.8));
+    }
+    if (terr === 'hill') {
+      for (var h = 0; h < 6; h++) { var hp = band(); for (var l = 0; l < 3; l++) b.add('box', ['#6e6650', '#7a7258', '#847c60'][l], hp.x - l * .3, l * .45, hp.z, 4.5 - l * 1.3, .45, 3 - l * .8); }
+      for (var cx2 = -18; cx2 < 18; cx2 += 1.6) { var ch2 = 1.5 + r() * 2.2; for (var cl = 0; cl < ch2; cl += .7) b.add('box', ['#7e7a70', '#8a8478', '#726e64'][(r() * 3) | 0], cx2 + (r() - .5) * .3, cl, W(0, .7).z - r() * .5, 1.6, .7, 1.4); }
+      for (var h2 = 0; h2 < 6; h2++) boulder(at(r() * 32, edgeY()), .7 + r() * .6); for (var h3 = 0; h3 < 8; h3++) rock(at(r() * 32, r() * 18), .5 + r() * .6);
+      deadTree(at(5, 1.8)); deadTree(at(26, 17.2)); banner(at(29.5, 2.4), '#5a2e2e'); banner(at(2.5, 2.4), '#3e5470');
+      for (var h4 = 0; h4 < 18; h4++) tuft(at(r() * 32, r() * 18), '#8a8460'); campfire(at(17, 17.3)); tent(at(22, 1.6), '#8a7452');
+    }
+    if (terr === 'river') {
+      for (var rv = 0; rv < 6; rv++) tree(at(r() < .5 ? r() * 10 : 22 + r() * 10, .2 + r() * 1.3), 1, false);
+      for (var rv2 = 0; rv2 < 10; rv2++) reeds(at(r() < .5 ? 13.6 + r() * .6 : 17.8 + r() * .6, r() * 18));
+      for (var rv3 = 0; rv3 < 8; rv3++) b.add('cyl', '#5e7a3e', (r() - .5) * 2.4, -.02, W(0, r() * 18).z, .6, .04, .6);
+      for (var rv4 = 0; rv4 < 20; rv4++) flower(at(r() * 32, r() * 18)); for (var rv5 = 0; rv5 < 22; rv5++) tuft(at(r() * 32, r() * 18));
+      var dk = W(16, 16.6); for (var pl = 0; pl < 5; pl++) b.add('box', '#7e5a38', dk.x - 1.6 + pl * .8, .05, dk.z, .74, .14, 2.0); [-1, 1].forEach(function (sZ) { b.add('cyl', '#5a3e28', dk.x - 1.8, -.4, dk.z + sZ * .9, .2, .8, .2); b.add('cyl', '#5a3e28', dk.x + 1.8, -.4, dk.z + sZ * .9, .2, .8, .2); });
+      b.add('box', '#7a5a3a', 0, -.05, W(0, 3).z, 1.2, .3, 2.6, .3); bush(at(4, 17.2)); bush(at(28, 1.4)); barrel(at(20, 17.2)); crates(at(10, 1.6));
+    }
+    if (terr === 'snow') {
+      for (var s0 = 0; s0 < 10; s0++) tree(at(r() * 32, .1 + r() * 1.6), 1.1, true, true);
+      for (var s1 = 0; s1 < 5; s1++) tree(sideP(), 1, true, true);
+      for (var s2 = 0; s2 < 6; s2++) rock(at(r() * 32, r() * 18), .9, '#8a8e92'); for (var s3 = 0; s3 < 5; s3++) b.add('box', '#c8dce8', W(r() * 32, r() * 18).x, .02, W(r() * 32, r() * 18).z, 1.4 + r(), .04, 1 + r(), r(), { op: .6 });
+      snowman(at(6, 16.9)); snowman(at(27, 2.0));
+      var cb = at(14, 2.2); for (var cl2 = 0; cl2 < 5; cl2++) b.tilt(0, Math.PI / 2, function () { b.add('cyl', '#6a4a2e', cb.x + 1.6, cl2 * .42, cb.z, .42, 3.2, .42); }); b.add('prism', '#eef0f2', cb.x, 2.1, cb.z, 3.8, 1.3, 2.6); b.add('box', '#4a3422', cb.x, 0, cb.z + .4, .7, 1.2, .06); b.add('box', night ? '#f0c060' : '#8ab0c0', cb.x + 1.0, .9, cb.z + .4, .5, .4, .05, 0, night ? { glow: 1.2 } : { op: .7 });
+      smokes.push(new T.Vector3(cb.x - 1.2, 3.2, cb.z)); b.add('box', '#7a5a4a', cb.x - 1.2, 2.2, cb.z, .4, 1.0, .4);
+      campfire(at(22, 17.2)); logH(at(9, 17.3), 1.8); crates(at(18, 1.8));
+    }
     if (city) {
-      // 後面一排房子（積木）
       var HS = [['#c8b896', '#8a4a36'], ['#d4c8aa', '#4e5e6e'], ['#bfae8c', '#5a6e48'], ['#c0c4c0', '#3e5470']];
       for (var hx = -15; hx < 16; hx += 4.6) {
         var hs = HS[(r() * 4) | 0], zc = W(0, 2.7).z - 1.35, hh = 2.6 + r() * .8;
@@ -118,15 +187,21 @@
         b.add('prism', hs[1], hx, hh, zc, 4.6, 1.5, 2.9);
         b.add('box', '#5a3a24', hx - .8, 0, zc + 1.31, .8, 1.4, .08);
         b.add('box', night ? '#f0c060' : '#8ab0c0', hx + .9, 1.1, zc + 1.31, .8, .7, .06, 0, night ? { glow: 1.1 } : { op: .75 });
+        b.add('box', hs[1], hx + .9, 1.82, zc + 1.4, 1.0, .1, .3);
         b.add('box', '#7a5a4a', hx - 1.2, hh + .5, zc - .5, .45, 1.2, .45); smokes.push(new T.Vector3(hx - 1.2, hh + 1.8, zc - .5));
+        if (r() < .5) b.add('box', ['#3e5470', '#7a3434', '#5a6e48'][(r() * 3) | 0], hx + 1.6, 1.0, zc + 1.34, .5, 1.1, .04);
       }
-      // 前方矮牆
       var zf = W(0, 18.3).z;
       for (var wx = -18; wx < 18; wx += 1.2) b.add('box', ['#8a8680', '#949088', '#7e7a74'][(r() * 3) | 0], wx + .6, 0, zf, 1.16, .7, 1.0);
       for (var tq = -14; tq <= 14; tq += 7) { var tp = W(tq + 16, 2.9); b.add('box', '#4a3626', tp.x, 0, tp.z + .4, .2, 1.6, .2); fires.push(new T.Vector3(tp.x, 1.6, tp.z + .4)); }
+      stall(at(5, 3.6), '#7a3434'); stall(at(26, 3.6), '#3e5470'); fountain(at(16, 3.4)); well(at(1.4, 10));
+      barrel(at(9, 3.3)); barrel(at(9.8, 3.5)); crates(at(21, 3.3)); lamp(at(30.6, 6)); lamp(at(30.6, 13)); lamp(at(1.2, 15)); rack(at(13, 17.0)); banner(at(30.8, 9.5), '#3e5470');
+      for (var cp = 0; cp < 6; cp++) b.add('box', '#5e6e44', W(r() * 32, 4 + r() * 12).x, .06, W(r() * 32, 4 + r() * 12).z, .3, .05, .3);
     }
     if (night && !city) for (var nt = 0; nt < 3; nt++) { var np = at(4 + nt * 12, .9); b.add('box', '#4a3626', np.x, 0, np.z, .2, 1.6, .2); fires.push(new T.Vector3(np.x, 1.6, np.z)); }
     scene.add(b.build());
+    lamps.forEach(function (p) { var L = new T.PointLight('#f0b860', 4, 7, 1.8); L.position.copy(p); scene.add(L); });
+    millMesh = mills.map(function (h) { var g = new T.Group(); g.position.copy(h); for (var i = 0; i < 4; i++) { var bl = B.box(.36, 2.4, .06, B.mat('#e4dcc8'), 0, 1.25, 0); var arm = new T.Group(); arm.rotation.z = i * Math.PI / 2; arm.add(bl); arm.add(B.box(.08, 2.5, .08, B.mat('#6a4a2e'), 0, 1.25, .04)); g.add(arm); } scene.add(g); return g; });
     fireTick = O.B3.makeFires(scene, fires, 4); smokeTick = O.B3.makeSmoke(scene, smokes);
   }
   // ─── 每格畫面 ───
@@ -165,7 +240,7 @@
       }
     });
     figs.forEach(function (f, u) { if (!seen.has(u)) { scene.remove(f.obj); scene.remove(f.ring); figs.delete(u); } });
-    if (fireTick) fireTick(t); if (smokeTick) smokeTick(t);
+    if (fireTick) fireTick(t); if (smokeTick) smokeTick(t); millMesh.forEach(function (g) { g.rotation.z = -t * .8; });
     var sh = opt.shake || 0, sx = sh > .2 ? (Math.random() - .5) * sh / 15 : 0, sy = sh > .2 ? (Math.random() - .5) * sh / 20 : 0;
     // 視窗：畫面座標 x 對到 field x，畫面往下對到 field y
     cam.left = eff.cx - 16 - 16 / eff.z + sx; cam.right = eff.cx - 16 + 16 / eff.z + sx; cam.top = -(eff.cy - 9) + 9 / eff.z + sy; cam.bottom = -(eff.cy - 9) - 9 / eff.z + sy; cam.updateProjectionMatrix();
