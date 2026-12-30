@@ -27,6 +27,7 @@ const st = await page.evaluate(() => { const M = Sango.SLG.state(); return M.st 
 console.log('after move:', st);
 { const box = await (await page.$('#slg-cv')).boundingBox(); const cx = box.x + box.width * .5, cy = box.y + box.height * .5;
   await page.mouse.move(cx, cy); await page.mouse.down(); for (let i = 1; i <= 10; i++) await page.mouse.move(cx - i * 25, cy - i * 6); await page.mouse.up();
+  await page.mouse.move(cx, cy); await page.mouse.down({ button: 'right' }); for (let i = 1; i <= 10; i++) await page.mouse.move(cx + i * 20, cy); await page.mouse.up({ button: 'right' });
   await page.mouse.move(cx, cy); for (let i = 0; i < 3; i++) await page.mouse.wheel({ deltaY: -200 }); await wait(1200);
   const st2 = await page.evaluate(() => { const M = Sango.SLG.state(); return JSON.stringify(Oath.S3.user) + ' sel=' + (M.sel && M.sel.id) + ' st=' + M.st; });
   console.log('after drag:', st2); }

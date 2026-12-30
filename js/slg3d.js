@@ -66,15 +66,15 @@
     var p = Math.max(.35, Math.min(1.45, pose.p + U.dp)), d = pose.d * U.zoom, tx = pose.x + U.px, tz = pose.z + U.pz;
     cam.position.set(tx + Math.sin(U.yaw) * Math.cos(p) * d, Math.sin(p) * d, tz + Math.cos(U.yaw) * Math.cos(p) * d); cam.lookAt(tx, 0, tz); cam.updateMatrixWorld();
   }
-  // 滑鼠／觸控：左鍵拖曳旋轉，Ctrl＋拖曳或中鍵拖曳平移，滾輪或雙指縮放
+  // 滑鼠／觸控：左鍵拖曳平移，右鍵拖曳旋轉，滾輪或雙指縮放
   var drag = null, dragged = 0, touches = {};
   S3.consumeClick = function () { if (Date.now() - dragged < 250) return true; return false; };
   function bind(el) {
     if (el._s3bound) return; el._s3bound = true;
     el.addEventListener('pointerdown', function (e) {
       touches[e.pointerId] = [e.clientX, e.clientY];
-      if (e.button === 2) return;
-      drag = { x: e.clientX, y: e.clientY, pan: e.button === 1 || e.ctrlKey || e.shiftKey, moved: false, yaw: U.yaw, dp: U.dp, px: U.px, pz: U.pz };
+      // 左鍵（或單指）拖曳＝平移場景；右鍵、中鍵或 Ctrl＋左鍵拖曳＝旋轉視角
+      drag = { x: e.clientX, y: e.clientY, pan: !(e.button === 2 || e.button === 1 || e.ctrlKey), moved: false, yaw: U.yaw, dp: U.dp, px: U.px, pz: U.pz };
       if (e.button === 1) e.preventDefault();
     });
     window.addEventListener('pointermove', function (e) {

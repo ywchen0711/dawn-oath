@@ -253,7 +253,7 @@
     cv = $('slg-cv'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     cv.addEventListener('click', onMapClick);
     cv.addEventListener('mousemove', onMapMove);
-    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); cancel(); });
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); var S3c = window.Oath.S3; if (S3c && S3c.on() && S3c.consumeClick()) return; cancel(); });
     $('slg-ui').addEventListener('click', onUiClick);
     document.addEventListener('keydown', function (e) { if ($('slg').hidden) return; if (e.key === 'Escape') cancel(); if (e.key === 'Enter' || e.key === ' ') { if (talkResolve) { e.preventDefault(); nextTalk(); } } });
   }
@@ -431,7 +431,7 @@
     if (!M) return '';
     var o = M.obj, tt = o.type === 'defend' ? '　（' + Math.min(M.turn, o.turns) + ' / ' + o.turns + ' 回合）' : '';
     return '<div id="slg-top"><b>' + esc(M.chName) + '</b>' + (M.turn ? '<span>第 ' + M.turn + ' 回合・' + (M.phase === 0 ? '我方' : '敵方') + '</span>' : '<span>出陣準備</span>') + '<span class="obj">🎯 ' + esc(o.txt) + tt + '</span></div>' +
-      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="cam">鏡頭：' + (window.Oath.camAuto === false ? '全景' : '自動') + '</button>' + (window.Oath.view3d === false ? '' : '<button data-a="vreset" title="拖曳旋轉、Ctrl＋拖曳平移、滾輪縮放">重設視角</button>') + '<button data-a="v3d">畫面：' + (window.Oath.view3d === false ? '2D' : '3D') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
+      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="cam">鏡頭：' + (window.Oath.camAuto === false ? '全景' : '自動') + '</button>' + (window.Oath.view3d === false ? '' : '<button data-a="vreset" title="左鍵拖曳平移、右鍵拖曳旋轉、滾輪縮放">重設視角</button>') + '<button data-a="v3d">畫面：' + (window.Oath.view3d === false ? '2D' : '3D') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
   }
   var uiExtra = '', infoHtml = '';
   function render() { var u = $('slg-ui'); if (!u) return; u.innerHTML = hud() + '<div id="slg-info">' + infoHtml + '</div>' + uiExtra + talkHtml(); }
