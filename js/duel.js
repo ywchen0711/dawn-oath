@@ -629,9 +629,9 @@
     var d = amt * 100 / (55 + def * .7);
     if (o.int) d = amt * 100 / (60 + (t.g.res != null ? t.g.res * .75 : t.g.int * .35 + t.g.lead * .4) * t.md.def * (stA(t, 'weak') ? .7 : 1));
     if (o.vs) for (var k in o.vs) if (k === 'low' ? t.hp < t.max * .35 : stA(t, k)) { d *= o.vs[k]; o.combo = 1; }
-    if (o.normal && a.g.skl != null && t.g.skl != null && Math.random() < Math.max(0, Math.min(.18, (t.g.agi - a.g.skl) / 400 + .03))) { Q.nums.push({ x: t.x, y: t.y - 1.6, txt: '閃避', t: 0, col: '#a8b8c8' }); if (t.ev) t.ev.dodges++; return 0; }
+    if (o.normal && a.g.skl != null && t.g.skl != null && Math.random() < Math.max(0, Math.min(.18, (t.g.agi - a.g.skl) / 400 + .03))) { Q.nums.push({ x: t.x, y: t.y - 1.6, txt: '閃避', t: 0, col: '#a8b8c8' }); t.dodgeT = Q.t; if (t.ev) t.ev.dodges++; return 0; }
     if (a.tr) {
-      if (o.normal && t.tr && t.tr.evade && Math.random() < .15) { Q.nums.push({ x: t.x, y: t.y - 1.6, txt: '閃避', t: 0, col: '#a8b8c8' }); if (t.ev) t.ev.dodges++; return 0; }
+      if (o.normal && t.tr && t.tr.evade && Math.random() < .15) { Q.nums.push({ x: t.x, y: t.y - 1.6, txt: '閃避', t: 0, col: '#a8b8c8' }); t.dodgeT = Q.t; if (t.ev) t.ev.dodges++; return 0; }
       if (a.tr.execute && t.hp < t.max * .35) d *= 1.3;
       if (Q.units.some(function (v) { return v.hp > 0 && v.tr && v.tr.press && v.side !== a.side && dist(v, a) < 2.2; })) d *= .9;
     }
@@ -639,7 +639,7 @@
     d *= rnd(.9, 1.1);
     if (t.shield > 0) { var ab = Math.min(t.shield, d); t.shield -= ab; d -= ab; }
     d = Math.max(1, Math.round(d));
-    t.hp -= d; a.dmg += d; t.flash = .18;
+    t.hp -= d; a.dmg += d; t.flash = .18; t.hitT = Q.t; t.hitDir = t.x > a.x ? 1 : t.x < a.x ? -1 : -(t.face || 1); t.hitBig = !!o.big || d > t.max * .12;
     if (a.ev && a !== t) { if (o.int) a.ev.mdmg += d; else a.ev.pdmg += d; if (!o.dot) a.ev.hits++; } if (t.ev && a !== t) { if (o.int) t.ev.mtaken += d; else t.ev.ptaken += d; }
     if (o.drain && a.hp > 0) { var dr = d * o.drain; a.hp = Math.min(a.max, a.hp + dr); }
     if (o.normal && a.tr && a.tr.drain && a.hp > 0) a.hp = Math.min(a.max, a.hp + d * .15);
@@ -653,7 +653,7 @@
     if (!o.dot) { var dir = t.x > a.x ? 1 : -1; t.kx = (o.knock || .18) * dir; }
     if (t.hp <= 0) {
       if (a.tr) a.kills = (a.kills || 0) + 1;
-      t.hp = 0; t.dead = 1; Q.fx.push({ k: 'puff', x: t.x, y: t.y, t: 0, life: .6 }); sfx('die');
+      t.hp = 0; t.dead = 1; t.dieDir = t.hitDir; t.dieBig = t.hitBig; Q.fx.push({ k: 'puff', x: t.x, y: t.y, t: 0, life: .6 }); sfx('die');
       Q.units.forEach(function (v) { if (v.hp > 0 && v.side === t.side && v.tr && v.tr.revenge) { v.buf.push({ k: { atk: 1.15 }, t: 999 }); Q.nums.push({ x: v.x, y: v.y - 2, txt: '復仇', t: 0, col: '#c88a6a' }); } });
     } else if (o.normal && t.tr && t.tr.counter && a.tr && a.range < 2 && a.hp > 0 && Math.random() < .3) {
       Q.nums.push({ x: t.x, y: t.y - 2, txt: '反擊', t: 0, col: '#c8b070' }); hit(t, a, t.g.str * 1.1 * t.md.atk, { knock: .25 });
@@ -963,14 +963,14 @@
     base *= trAtk(u) * (u.tr.cavcharge && (x.kind === 'charge' || x.kind === 'pierce') ? 1.3 : 1) * (u.tr.archer && (x.kind === 'volley' || x.kind === 'snipe') ? 1.3 : 1);
     var o = { vs: x.vs, int: x.st === 'int', big: 1, drain: x.drain, skill: 1 };
     u.say = { txt: x.name, t: 0 };
-    u.mvAnim = .45; sfx('skill');
+    u.mvAnim = .45; u.castT0 = Q.t; u.castKind = x.kind; sfx('skill');
     var c = nearest(u, fs);
     if (!Du.noFx) castFx(u, x);
     var FX = !Du.noFx;
     function fx2(t) { applyFx(t, x.fx, u); }
     switch (x.kind) {
       case 'strike':
-        if (c) { u.lunge = .25; hit(u, c, base, Object.assign({ knock: .5 }, o)); fx2(c); if (FX) fxStrike(u, c, x); stop(.13, 9); }
+        if (c) { u.lunge = .25; u.atkT0 = Q.t; u.atkBig = 1; hit(u, c, base, Object.assign({ knock: .5 }, o)); fx2(c); if (FX) fxStrike(u, c, x); stop(.13, 9); }
         break;
       case 'sweep':
         fs.forEach(function (v) { if (dist(u, v) <= x.r) { hit(u, v, base, Object.assign({ knock: x.knock || .4 }, o)); fx2(v); if (x.knock) { v.x += (v.x > u.x ? 1 : -1) * x.knock * .6; } } });
@@ -998,7 +998,7 @@
         var dx = c.x - u.x, dy = c.y - u.y, n = Math.hypot(dx, dy) || 1, ex = u.x + dx / n * (x.len || 5), ey = u.y + dy / n * (x.len || 5);
         fs.forEach(function (v) { if (segDist(v, u.x, u.y, ex, ey) < .75) { hit(u, v, base, Object.assign({ knock: .45 }, o)); fx2(v); } });
         for (var pk = 0; pk <= 4; pk++) powderCheck(u.x + (ex - u.x) * pk / 4, u.y + (ey - u.y) * pk / 4, .3);
-        if (FX) fxPierce(u, ex, ey, x); u.lunge = .3; stop(.11, 8);
+        if (FX) fxPierce(u, ex, ey, x); u.lunge = .3; u.atkT0 = Q.t; u.atkBig = 1; stop(.11, 8);
         break;
       }
       case 'volley': case 'fire': {
@@ -1224,9 +1224,9 @@
         if (u.atkT <= 0) {
           u.atkT = u.aCd;
           var ranged = u.range > 2, amt = (u.g.type === 'str' ? u.g.int * .54 : u.g.str) * 1.25 * u.md.atk * buf(u, 'atk') * (ranged ? u.md.ranged : 1) * facMod(u.side, 'atk') * trAtk(u);
-          if (ranged) Q.fx.push({ k: u.g.type === 'str' ? 'orb' : 'shot', x: u.x, y: u.y, x2: t.x, y2: t.y, t: 0, life: .22 });
+          u.atkT0 = Q.t; u.atkBig = 0; if (ranged) Q.fx.push({ k: u.g.type === 'str' ? 'orb' : 'shot', x: u.x, y: u.y, x2: t.x, y2: t.y, t: 0, life: .22 });
           else u.lunge = .16;
-          var crit = Math.random() < (u.g.skl != null ? u.g.skl : u.g.agi) / 900 + (u.g.wcrit || 0) + (u.tr.crit ? .12 : 0); if (crit) u.ev.crits++;
+          var crit = Math.random() < (u.g.skl != null ? u.g.skl : u.g.agi) / 900 + (u.g.wcrit || 0) + (u.tr.crit ? .12 : 0); if (crit) { u.ev.crits++; u.atkBig = 1; }
           var dn = hit(u, t, amt * (crit ? (u.tr.crit ? 2 : 1.7) : 1), { int: u.g.type === 'str', big: crit, knock: crit ? .35 : .15, normal: 1 });
           if (dn && t.hp > 0) {
             if (u.tr.double && Math.random() < .25) { hit(u, t, amt * .8, { int: u.g.type === 'str', knock: .1, normal: 1 }); Q.nums.push({ x: t.x, y: t.y - 2.1, txt: '連擊', t: 0, col: '#c8b070' }); }

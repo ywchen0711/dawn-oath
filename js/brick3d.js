@@ -261,7 +261,7 @@
     if (L.beard && L.longBeard) head.add(box(.6, .5, .2, mat(L.beard), 0, -.55, .35));
     hairPieces(head, L, L._skin); raceParts(head, L);
     // 縮放：所有部位以腳底為原點
-    root.userData = { body: body, legs: legs, arms: arms, head: head, mount: mount, wings: bw || (mount && mount.wings) || [], t: Math.random() * 10, arm0: arms[0].rotation.x };
+    root.userData = { body: body, legs: legs, arms: arms, head: head, mount: mount, wings: bw || (mount && mount.wings) || [], t: Math.random() * 10, arm0: arms[0].rotation.x, arm1: arms[1].rotation.x, wpn: wpn, wpnR: wpn.rotation.clone(), weapon: L.weapon || '' };
     return root;
   };
   // 動畫：walk = 0（站著）～1（走路）
@@ -270,7 +270,7 @@
     var sw = Math.sin(t * 7) * .55 * walk, mounted = !!u.mount;
     if (!mounted) { u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw; u.body.position.y = Math.abs(Math.sin(t * 7)) * .06 * walk + Math.sin(t * 2) * .02 * (1 - walk); }
     else { u.mount.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(t * 7 + (i % 2 ? 0 : Math.PI) + (i > 1 ? Math.PI / 2 : 0)) * .45 * walk; }); u.body.position.y = u.mount.seatY - 1.15 + Math.abs(Math.sin(t * 7)) * .1 * walk; }
-    u.arms[1].rotation.x = -.25 + -sw * .7;
+    u.arms[1].rotation.x = (u.arm1 != null ? u.arm1 : -.25) + (u.weapon === 'bow' ? 0 : -sw * .7);
     u.wings.forEach(function (w, i) { w.rotation.y = (i ? -1 : 1) * Math.sin(t * (mounted ? 4 : 3)) * (mounted ? .3 : .15); });
     u.head.rotation.y = Math.sin(t * .8) * .12 * (1 - walk);
   };

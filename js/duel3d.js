@@ -148,21 +148,20 @@
         var ring = new T.Mesh(new T.CylinderGeometry(1.0, 1.0, .05, 24), O.B3.trans(u.side === 0 ? '#4a7ac0' : '#c0503a', .55)); scene.add(ring);
         f = { obj: obj, ring: ring, parts: null }; figs.set(u, f);
       }
-      var p = W(u.x, u.y), lx = u.lunge > 0 ? u.face * 8 * Math.sin(u.lunge / .25 * Math.PI) / 30 : 0, lift = u.mvAnim > 0 ? Math.sin(u.mvAnim / .45 * Math.PI) * 8 / 30 / CA : 0;
-      var jit = u.flash > 0 ? (Math.random() - .5) * .25 : 0;
-      f.obj.position.set(p.x + lx + jit, lift, p.z); f.ring.position.set(p.x, .19, p.z);
+      var p = W(u.x, u.y), lift = u.mvAnim > 0 ? Math.sin(u.mvAnim / .45 * Math.PI) * 5 / 30 / CA : 0;
+      var mv = f.px != null ? Math.hypot(u.x - f.px, u.y - f.py) : 0; f.px = u.x; f.py = u.y;
+      f.walk = Math.max(0, Math.min(1, (f.walk || 0) + (mv > .002 ? .2 : -.12)));
+      f.obj.position.set(p.x, lift, p.z); f.ring.position.set(p.x, .19, p.z);
       var face = (u.face < 0 ? -1 : 1) * Math.PI / 2 * .72;
-      f.obj.rotation.set(0, face, 0);
+      f.face = f.face == null ? face : f.face + (face - f.face) * .25;
+      f.obj.rotation.set(0, f.face, 0);
       if (u.hp > 0) {
         f.ring.visible = true;
-        if (u.st && u.st.stun > 0) f.obj.rotation.z = Math.sin(t * 20) * .08;
-        O.B3.animate(f.obj, t + f.obj.userData.t, u.anim > 0 ? 1 : 0);
-        if (f.obj.userData.arms) f.obj.userData.arms[0].rotation.x = f.obj.userData.arm0;
-        if (u.anim > 0 && f.obj.userData.arms) f.obj.userData.arms[0].rotation.x = -.5 - Math.sin(t * 9) * .2;
-        if (u.lunge > 0 && f.obj.userData.arms) f.obj.userData.arms[0].rotation.x = -1.6 + Math.sin(u.lunge / .25 * Math.PI) * 1.2;
+        O.B3.animate(f.obj, t + f.obj.userData.t, f.walk);
+        combatPose(f, u, Q);
       } else {
         f.ring.visible = false;
-        breakApart(f, u);
+        deathSeq(f, u, Q);
       }
     });
     figs.forEach(function (f, u) { if (!seen.has(u)) { scene.remove(f.obj); scene.remove(f.ring); figs.delete(u); } });
@@ -174,23 +173,123 @@
     R.render(scene, cam);
     return true;
   };
-  // 被打倒：人偶散成零件，彈開後落在地上
-  function breakApart(f, u) {
-    var body = f.obj.userData.body, tt = u.dead || 0;
+  // ─── 戰鬥動作 ───
+  function ease(x) { return x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); }
+  function bump(x) { return x <= 0 || x >= 1 ? 0 : Math.sin(x * Math.PI); }
+  function seg(x, a, b) { return ease((x - a) / (b - a)); }
+  var ATKLEN = { greatsword: .5, axe: .46, lance: .4, spear: .36, sword: .34, rapier: .26, dagger: .26, claw: .3, bow: .5, staff: .45, tome: .45, stone: .45, branch: .45 };
+  // 武器的揮擊：回傳右手、左手、武器、身體的角度與位移
+  function swing(kind, x, big) {
+    var o = { a0: null, a1: null, w: null, bx: 0, by: 0, bz: 0, lean: 0, twist: 0, step: 0, crouch: 0 }, k = big ? 1.25 : 1;
+    if (kind === 'sword' || kind === 'greatsword') { // 舉到肩後 → 斜劈下去 → 收回
+      var up = seg(x, 0, .38), dn = seg(x, .38, .55), back = seg(x, .7, 1);
+      o.a0 = -.5 - 2.4 * up * k + (2.4 * k + 1.0) * dn - (-.5 + 1.0) * 0 + (.0 - .5) * 0; o.a0 = o.a0 * (1 - back) + -.5 * back;
+      o.twist = (-.45 * up + .8 * dn) * (1 - back); o.lean = (-.12 * up + .32 * dn) * (1 - back) * k; o.step = (.25 * dn) * (1 - back) * k; o.crouch = .12 * dn * (1 - back);
+      o.a1 = -.25 - .6 * up * (1 - dn);
+    } else if (kind === 'rapier' || kind === 'dagger') { // 快速突刺（短劍刺兩下）
+      var n = kind === 'dagger' ? 2 : 1, ph = (x * n) % 1, th = seg(ph, .3, .5) * (1 - seg(ph, .65, 1));
+      o.a0 = -.6 - .9 * th; o.w = [Math.PI / 2 - .3 + 1.1 * th, 0, 0]; o.step = .35 * th * k; o.lean = .25 * th; o.a1 = -.25 + .5 * th;
+    } else if (kind === 'lance' || kind === 'spear') { // 往後拉 → 往前刺
+      var pull = seg(x, 0, .35), thr = seg(x, .35, .52), rec = seg(x, .65, 1), tw = (1 - rec);
+      o.w = [.25 + (Math.PI / 2 - .25) * Math.min(1, pull * 2) * tw, 0, 0]; o.a0 = (-.6 - .4 * pull + -.8 * thr) * tw + -.6 * rec;
+      o.step = (-.15 * pull + .55 * thr) * tw * k; o.lean = (-.1 * pull + .35 * thr) * tw; o.twist = (-.3 * pull + .35 * thr) * tw; o.crouch = .15 * thr * tw;
+    } else if (kind === 'axe') { // 雙手高舉 → 重劈
+      var up2 = seg(x, 0, .45), dn2 = seg(x, .45, .6), bk = seg(x, .72, 1);
+      o.a0 = (-.5 - 2.7 * up2 + 3.3 * dn2) * (1 - bk) + -.5 * bk; o.a1 = (-.25 - 2.5 * up2 + 2.9 * dn2) * (1 - bk) + -.25 * bk;
+      o.lean = (-.2 * up2 + .5 * dn2) * (1 - bk) * k; o.crouch = .25 * dn2 * (1 - bk); o.step = .2 * dn2 * (1 - bk);
+    } else if (kind === 'bow') { // 舉弓 → 拉弦 → 放箭
+      var raise = seg(x, 0, .25), draw = seg(x, .2, .6), rel = seg(x, .62, .7), down = seg(x, .8, 1);
+      o.a1 = -1.3 - .3 * raise * (1 - down); o.a0 = (-.3 - 1.2 * draw + .9 * rel) * (1 - down) + -.5 * down; o.twist = -.25 * draw * (1 - rel); o.lean = -.08 * rel * (1 - down);
+    } else if (kind === 'claw') { // 左右爪交替
+      var s1 = bump(seg(x, 0, .5)), s2 = bump(seg(x, .45, .95));
+      o.a0 = -.4 - 1.6 * s1; o.a1 = -.4 - 1.6 * s2; o.twist = .4 * (s1 - s2); o.step = .3 * (s1 + s2) * k; o.lean = .2 * (s1 + s2);
+    } else { // 法杖、書、石：舉起來 → 往前推出法術
+      var up3 = seg(x, 0, .45), push = seg(x, .45, .6), bk3 = seg(x, .75, 1);
+      o.a0 = (-.9 - 1.6 * up3 + 1.2 * push) * (1 - bk3) + -.9 * bk3; o.a1 = (-.25 - 1.4 * up3 + .6 * push) * (1 - bk3) + -.25 * bk3;
+      o.lean = (-.15 * up3 + .25 * push) * (1 - bk3); o.by = .12 * up3 * (1 - bk3);
+    }
+    return o;
+  }
+  function combatPose(f, u, Q) {
+    var d = f.obj.userData, body = d.body, kind = d.weapon, t = Q.t;
+    var a0 = d.arm0, a1 = body.parent ? d.arms[1].rotation.x : 0, wr = d.wpnR, lean = 0, twist = 0, step = 0, crouch = 0, side = 0, by = 0, head = 0;
+    // 待戰：沒在走的時候武器舉在前面、身體微微起伏
+    var idle = 1 - f.walk;
+    a0 = a0 * (1 - idle * .4) + -.7 * idle * .4; crouch += .04 * idle * (1 + Math.sin(t * 5 + d.t));
+    // 攻擊
+    var at = u.atkT0 != null ? (t - u.atkT0) / (ATKLEN[kind] || .34) / (u.atkBig ? 1.15 : 1) : 9;
+    var wset = null;
+    if (at >= 0 && at < 1) { var o = swing(kind, at, u.atkBig); if (o.a0 != null) a0 = o.a0; if (o.a1 != null) a1 = o.a1; wset = o.w; lean += o.lean; twist += o.twist; step += o.step; crouch += o.crouch; by += o.by; }
+    // 放招：舉起武器蓄力
+    var ct = u.castT0 != null ? (t - u.castT0) / .55 : 9;
+    if (ct >= 0 && ct < 1 && !(at >= 0 && at < 1)) { var c = bump(ct); a0 = a0 * (1 - c) + -2.6 * c; a1 = a1 * (1 - c) + -2.2 * c; lean -= .15 * c; by += .15 * c; }
+    // 被打：往後仰、手甩開、退一步（大傷害退比較多、會小跳）
+    var ht = u.hitT != null ? (t - u.hitT) / (u.hitBig ? .45 : .3) : 9;
+    if (ht >= 0 && ht < 1) {
+      var h = ht < .15 ? ht / .15 : Math.pow(1 - (ht - .15) / .85, 2), kb = u.hitBig ? 1 : .55;
+      lean -= .5 * h * kb; head -= .4 * h * kb; a1 -= .9 * h * kb; a0 -= .5 * h * kb; step -= .35 * h * kb; crouch += .1 * h; by += u.hitBig ? .15 * bump(ht) : 0;
+      side += (Math.random() - .5) * .04 * h;
+    }
+    // 閃避：側身閃開
+    var dg = u.dodgeT != null ? (t - u.dodgeT) / .35 : 9;
+    if (dg >= 0 && dg < 1) { var e = bump(dg); side += .7 * e; lean -= .15 * e; twist += .5 * e; }
+    // 暈眩：搖晃
+    if (u.st && u.st.stun > 0) { lean += Math.sin(t * 6) * .08; head += Math.sin(t * 9) * .2; }
+    // 套用（人偶面向 +Z：往前 = +Z，往後仰 = rotation.x 負）
+    var mounted = !!d.mount;
+    d.arms[0].rotation.x = a0; d.arms[1].rotation.x = a1;
+    if (d.wpn) { if (wset) d.wpn.rotation.set(wset[0], wset[1], wset[2]); else d.wpn.rotation.copy(wr); }
+    var baseY = mounted ? d.mount.seatY - 1.15 : 0;
+    body.rotation.x = lean * (mounted ? .6 : 1); body.rotation.y = twist; body.rotation.z = 0;
+    body.position.z = (mounted ? d.mount.seatZ : 0) + step * (mounted ? .4 : 1);
+    body.position.x = side;
+    body.position.y = (mounted ? body.position.y : body.position.y) - crouch * .5 + by;
+    d.head.rotation.x = head;
+    if (mounted) { var rear = (at >= 0 && at < 1 ? bump(at) * .25 : 0) - (ht >= 0 && ht < 1 ? bump(ht) * .12 : 0); d.mount.group.rotation.x = -rear; d.mount.group.position.z = step * .6; }
+    if (!mounted) d.legs.forEach(function (lg, i) { if (step > .05 || step < -.05) lg.rotation.x += (i ? -1 : 1) * step * .9; });
+  }
+  // ─── 倒下的連續動作 ───
+  // 0～.3 秒：被打退、往後踉蹌；.3～.75：往後倒下（騎兵摔下馬、坐騎側倒）；.75～1.5：躺著、落地彈一下；
+  // 1.5～2.3：零件鬆開、輕輕散開；2.3～3：零件縮小沉進地面
+  function deathSeq(f, u, Q) {
+    var d = f.obj.userData, body = d.body, tt = Math.max(0, (u.dead || 1) - 1), dir = u.dieDir || -(u.face || 1);
+    var mounted = !!d.mount, sideSign = (dir > 0) === (f.face > 0) ? 1 : -1; // 被打的方向：從正面還是背面
+    if (!f.dz) f.dz = { y0: body.position.y };
+    // 整個人偶往被打的方向滑退
+    var slide = (u.dieBig ? 1.3 : .9) * ease(Math.min(1, tt / .6));
+    f.obj.position.x += dir * slide;
+    if (tt < 1.5) {
+      var stag = seg(tt, 0, .25), fall = seg(tt, .25, .75), land = tt > .75 ? Math.exp(-(tt - .75) * 9) * Math.sin((tt - .75) * 22) * .12 : 0;
+      d.arms[0].rotation.x = d.arm0 - 1.6 * stag + .9 * fall; d.arms[1].rotation.x = -.25 - 1.9 * stag + 1.2 * fall;
+      d.head.rotation.x = -.5 * stag + .2 * fall;
+      var back = -sideSign * (Math.PI / 2 - .08);
+      body.rotation.set(-.35 * stag * sideSign + (back + .35 * sideSign) * fall + land, 0, 0);
+      body.position.y = f.dz.y0 * (1 - fall) + (mounted ? .3 : .25) * fall;
+      body.position.z = (mounted ? d.mount.seatZ : 0) - sideSign * (.3 * stag + (mounted ? 1.6 : .6) * fall);
+      if (!mounted) d.legs.forEach(function (lg, i) { lg.rotation.x = (i ? .4 : -.3) * stag * (1 - fall); });
+      if (mounted) { d.mount.group.rotation.z = (Math.PI / 2 - .15) * seg(tt, .35, .9) * (u.face > 0 ? 1 : -1); d.mount.group.position.y = .4 * seg(tt, .35, .9); d.mount.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(tt * 12 + i) * .3 * (1 - seg(tt, .6, 1)); }); }
+      return;
+    }
+    // 零件鬆開
     if (!f.parts) {
       f.parts = [];
-      body.updateMatrixWorld(true);
-      body.children.slice().forEach(function (c, i) {
-        var a = Math.random() * 6.283, sp = 2 + Math.random() * 3;
-        f.parts.push({ o: c, p0: c.position.clone(), r0: c.rotation.clone(), v: new T.Vector3(Math.cos(a) * sp, 4 + Math.random() * 4, Math.sin(a) * sp), w: new T.Vector3(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4) });
+      var root = f.obj;
+      root.updateMatrixWorld(true);
+      var list = body.children.slice(); if (mounted) list = list.concat(d.mount.group.children.slice());
+      list.forEach(function (c) {
+        root.attach(c);
+        var a = Math.random() * 6.283, sp = .8 + Math.random() * 1.4;
+        f.parts.push({ o: c, p0: c.position.clone(), r0: c.rotation.clone(), s0: c.scale.clone(), v: new T.Vector3(Math.cos(a) * sp, 1.5 + Math.random() * 2.5, Math.sin(a) * sp), w: new T.Vector3(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3) });
       });
     }
-    var k = Math.min(tt, 1.2);
+    var k = tt - 1.5, fl = Math.min(k, .8), shrink = 1 - seg(tt, 2.3, 3.0);
     f.parts.forEach(function (p) {
-      var y = p.p0.y + p.v.y * k - 9 * k * k * .5 * 2; var land = y < .3;
-      p.o.position.set(p.p0.x + p.v.x * Math.min(k, .7), Math.max(.3, y), p.p0.z + p.v.z * Math.min(k, .7));
-      if (!land) p.o.rotation.set(p.r0.x + p.w.x * k, p.r0.y + p.w.y * k, p.r0.z + p.w.z * k);
+      var y = p.p0.y + p.v.y * fl - 7 * fl * fl, floor = .15;
+      var landed = y <= floor;
+      p.o.position.set(p.p0.x + p.v.x * fl, Math.max(floor, y) - (1 - shrink) * .6, p.p0.z + p.v.z * fl);
+      if (!landed) p.o.rotation.set(p.r0.x + p.w.x * fl, p.r0.y + p.w.y * fl, p.r0.z + p.w.z * fl);
+      p.o.scale.copy(p.s0).multiplyScalar(Math.max(.001, shrink));
     });
-    f.obj.visible = tt < 2.6;
+    f.obj.visible = tt < 3.0;
   }
 })();
