@@ -45,5 +45,6 @@
   G('imp_bow', '帝國弓兵', 'bow', [60, 50, 34, 62], [['vo1', '齊射'], ['sn1', '狙擊'], ['vo3', '牽制'], ['be3', '疾行']], 'gong', 'first', { hairStyle: 'hood', hood: '#4a2a2a', armor: 'leather', weapon: 'bow' }, { tp: .5 });
   G('imp_cav', '帝國騎兵', 'cav', [66, 54, 30, 72], [['ch1', '衝鋒'], ['pi1', '騎槍'], ['st1', '重擊'], ['be3', '奔馳']], 'qi', 'rush', { hairStyle: 'helm', armor: 'plate', weapon: 'lance', mount: 'horse', horse: '#4a3e36', mane: '#2a2220', barding: '#5a2e2e' });
   G('imp_mage', '帝國術士', 'str', [30, 54, 72, 58], [['fi1', '火球'], ['th1', '落雷'], ['sl2', '虛弱咒'], ['he1', '治療']], 'rune', 'strategist', { hairStyle: 'hood', hood: '#3a2a3a', main: '#3a2a3a', sub: '#6a3a3a', armor: 'robe', weapon: 'tome', cover: '#2a1e24', orb: '#9a5a5a' }, { tp: .5 });
+  G('brand', '布蘭德', 'str', [44, 70, 84, 62], [['fi1', '焚林術'], ['fi2', '烈焰風暴'], ['th1', '火雷'], ['sl2', '灼熱詛咒']], 'empire', 'strategist', { hairStyle: 'short', hair: '#8a3a26', beard: '#6a2a1e', main: '#4a2222', sub: '#8a4a2a', armor: 'robe', weapon: 'staff', gem: '#d0803a', cape: '#3a1a1a' }, { tp: .8 });
   G('hek', '赫克百夫長', 'gen', [80, 72, 40, 64], [['st2', '碎甲斧'], ['sw2', '旋風斬'], ['be2', '狂怒'], ['ro1', '怒吼']], 'empire', 'fury', { hairStyle: 'helmPlume', plume: '#7a2a2a', beard: '#4a3428', armor: 'plate', weapon: 'axe', cape: '#4a2424' }, { tp: .85 });
 })();

@@ -9,7 +9,7 @@
   G.RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
   var LOOKW = { sword: 'sword', rapier: 'sword', greatsword: 'sword', dagger: 'sword', lance: 'lance', spear: 'lance', axe: 'axe', bow: 'bow', staff: 'staff', branch: 'staff', tome: 'tome', claw: 'claw', stone: 'stone' };
   // 起始熟練度（沒寫的是 25 = D）
-  var WSTART = { graham: 45, victor: 45, balthar: 45, valen: 65, sefran: 95, igris: 85, gorm: 85, hek: 30 };
+  var WSTART = { graham: 45, victor: 45, balthar: 45, valen: 65, sefran: 95, igris: 85, gorm: 85, hek: 30, brand: 35 };
   G.rankIdx = function (p) { return Math.max(0, Math.min(5, Math.floor(p / 20))); };
   G.rank = function (p) { return G.RANKS[G.rankIdx(p)]; };
   G.weaponOf = function (def) { return def.wpn || LOOKW[def.look && def.look.weapon] || 'sword'; };
@@ -54,12 +54,12 @@
     pts.mp = (ev.mpUsed || 0) * 6 * f;
     var gains = [], caps = G.caps(def, r.base);
     G.STATS.forEach(function (s) {
-      var k = s[0], T = 100 * (1 + .2 * (r.gn[k] || 0));
+      var k = s[0], T = 100 * (1 + .4 * (r.gn[k] || 0));
       r.gp[k] = Math.min(T * 1.5, (r.gp[k] || 0) + (pts[k] || 0));
       if (r.gp[k] >= T && r.s8[k] < caps[k]) { var n = Math.min(G.step(k, r.base), caps[k] - r.s8[k]); r.s8[k] += n; r.gp[k] -= T; r.gn[k] = (r.gn[k] || 0) + 1; gains.push([k, n]); }
     });
     var w0 = r.wp, wg = ((ev.hits || 0) * .2 + (ev.kills || 0) * 3 + (ev.casts || 0) * 1.5 + (ev.heals || 0) * .5) * f;
-    r.wp = Math.min(100, r.wp + wg);
+    wg /= 1 + G.rankIdx(r.wp) * .6; r.wp = Math.min(100, r.wp + wg);
     var rankUp = G.rankIdx(r.wp) > G.rankIdx(w0) ? [G.rank(w0), G.rank(r.wp)] : null;
     return { gains: gains, rankUp: rankUp, wg: wg };
   };

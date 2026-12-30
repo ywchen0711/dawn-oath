@@ -118,8 +118,72 @@
       boss: { hek: '王女就在這裡！抓住她，皇帝陛下重重有賞！', banks: '嘿，別怪我，我只是收錢辦事。' },
     },
   ];
+  CH.push.apply(CH, CH2());
+  function CH2() { return [
+    {
+      name: '第二章　邊境之森', burn: true, obj: { type: 'seize', at: [22, 6], txt: '緹雅抵達邊境要塞的城門並「佔領」' },
+      map: [
+        'fff.ffff.hh~~..hhh....#_',
+        'ff..fff....~~.F...hh..#_',
+        'f...ff..V..ss......f..#_',
+        '..ff...ff..~~..ff.....#_',
+        '.fff..ffff.~~.fff..hh.#_',
+        '..f...ff...~~...f...rr#_',
+        'rrrrrrrrrrr==rrrrrrrrrC_',
+        '..ff..f....~~...f...rr#_',
+        '.fff...ff..~~.ff...hh.#_',
+        'ff...f.fff.~~..ff..F..#_',
+        'f..ff......ss....fff..#_',
+        'ff..fff..f.~~.hh......#_',
+        'fffff..ff..~~..hhh..ff#_',
+      ],
+      deploy: [[1, 6], [0, 5], [0, 7], [2, 5], [2, 7]],
+      enemies: [
+        { id: 'imp_sword', x: 7, y: 3, lv: 2, pers: 'reckless' }, { id: 'imp_spear', x: 8, y: 8, lv: 2 }, { id: 'imp_bow', x: 9, y: 4, lv: 2 }, { id: 'imp_mage', x: 9, y: 10, lv: 2, ai: 'wait' },
+        { id: 'imp_spear', x: 13, y: 6, lv: 3, ai: 'guard', pers: 'cautious' }, { id: 'imp_bow', x: 14, y: 4, lv: 3 }, { id: 'imp_sword', x: 14, y: 8, lv: 3 },
+        { id: 'imp_cav', x: 16, y: 2, lv: 3, ai: 'wait', pers: 'hunter', iq: 3 }, { id: 'imp_cav', x: 16, y: 10, lv: 3, ai: 'wait', pers: 'reckless' },
+        { id: 'imp_mage', x: 18, y: 5, lv: 4, ai: 'wait' }, { id: 'imp_bow', x: 19, y: 8, lv: 4, ai: 'wait' },
+        { id: 'imp_spear', x: 20, y: 5, lv: 4, ai: 'guard' }, { id: 'imp_spear', x: 20, y: 7, lv: 4, ai: 'guard' },
+        { id: 'brand', x: 21, y: 6, lv: 6, boss: 1, ai: 'guard', uid: 'boss', pers: 'tactician', iq: 3 },
+      ],
+      // 增援：帝國營寨每隔幾回合出兵；我方站在營寨上就能截斷
+      reinf: [
+        { at: [14, 1], from: 3, every: 3, max: 2, units: ['imp_sword', 'imp_bow'], lv: 4 },
+        { at: [19, 9], from: 4, every: 3, max: 2, units: ['imp_spear', 'imp_cav'], lv: 4 },
+      ],
+      visit: [
+        { x: 8, y: 2, style: 'home', join: { id: 'isaac', lv: 3 }, say: [['伊薩克', '……別過來。我只是個獵人。'], ['緹雅', '我們不是帝國的人。森林在燒，你得跟我們走。'], ['伊薩克', '帝國……'], ['伊薩克', '下令燒林的是那個紅髮的術士吧。我跟他有帳要算。我的弓借妳，王女。']] },
+      ],
+      boss: { brand: '燒吧，燒吧！把這片礙事的森林連同王女一起燒成灰！' },
+      turn: {
+        3: [{ joinUnit: { id: 'ashlyn', x: 3, y: 12, lv: 3 } }, { say: [['艾希琳', '……人類的戰爭，長老說不准插手。'], ['艾希琳', '可是，他們在燒樹。三百年的樹，一棵一棵地哭。'], ['緹雅', '妳是……森精？'], ['艾希琳', '我叫艾希琳。我不是來幫妳的，是來救森林的。……只是剛好方向一樣。']] }],
+        5: [{ spawn: [{ id: 'imp_cav', x: 18, y: 0, lv: 4, pers: 'hunter' }, { id: 'imp_cav', x: 18, y: 12, lv: 4, pers: 'reckless' }] }, { say: [['布蘭德', '騎兵隊，從兩翼包抄！別讓他們靠近要塞！']] }],
+      },
+      intro: [
+        [NAR, '逃出王都後的第三天清晨。艾爾瓦東方，邊境之森。'],
+        ['葛雷翰', '穿過這片森林，就是東境要塞。守將是陛下的老友，一定會收留我們。'],
+        ['羅文', '……葛雷翰大叔，那邊的天空怎麼是紅的？'],
+        [NAR, '濃煙從森林西側升起。帝國軍放火燒林，要把逃亡的王女逼出來。'],
+        ['米蕾', '要塞的城牆上……掛的是帝國的旗子！'],
+        ['葛雷翰', '……要塞已經被拿下了。可惡，晚了一步。'],
+        ['緹雅', '那就奪回來。我們沒有退路了——後面是火，前面是要塞。'],
+        [NAR, '【勝利條件】緹雅走到東邊要塞的城門（發光的格子），選「佔領」。'],
+        [NAR, '【提示】北邊的獵人小屋可以拜訪。河上有木橋，南北兩處淺灘也能涉水，但走得很慢。'],
+      ],
+      outro: [
+        [NAR, '布蘭德的火焰熄滅，要塞城門上的帝國旗被扯了下來。'],
+        ['伊薩克', '……結束了。燒林的人，倒下了。'],
+        ['艾希琳', '火也滅了。樹會再長出來的，只是要很久。'],
+        ['緹雅', '艾希琳，謝謝妳。……妳要回森林了嗎？'],
+        ['艾希琳', '……長老一定會罵我。反正都要被罵，就多看一點人類的事吧。'],
+        ['葛雷翰', '要塞的守將……不在這裡。地牢裡只找到這個。'],
+        [NAR, '一封沾血的信。上面只寫著一句話：「北方的羽族，還記得天空的誓約。」'],
+        ['緹雅', '羽族……北方的山。下一步，就往那裡去。'],
+      ],
+    },
+  ]; }
   var DEATH = {
-    graham: '殿下……請……活下去……', mire: '對不起……我……治不好自己……', rowan: '栗子……快跑……', banks: '哈……這下……收不到錢了……',
+    graham: '殿下……請……活下去……', mire: '對不起……我……治不好自己……', rowan: '栗子……快跑……', banks: '哈……這下……收不到錢了……', isaac: '……還沒……射中他……', ashlyn: '森林……對不起……',
   };
 
   // ════════════════ 存檔 ════════════════
@@ -145,6 +209,7 @@
     var g = makeG(o.id, lv, r);
     var u = { uid: o.uid || ('u' + uidN++), id: o.id, side: side, x: o.x, y: o.y, px: o.x, py: o.y, lv: lv, g: g, mp: o.mp != null ? o.mp : g.mpMax, tiles: 0, load: r ? r.load.slice() : g.moves.slice(0, 2), items: r ? r.items : (o.items || []), boss: !!o.boss, ai: o.ai || 'charge', moved: false };
     u.max = maxOf(u); u.hp = o.hp != null ? o.hp : u.max;
+    if (side === 1) assignPers(u, o);
     return u;
   }
   function unitAt(x, y) { return M.units.filter(function (u) { return u.hp > 0 && u.x === x && u.y === y; })[0]; }
@@ -221,7 +286,8 @@
       if (ch === '_' || ch === 'C' || ch === 'V' || ch === 'F' || (ch === 'f' && is(x - 1, y, '_#') + is(x + 1, y, '_#') + is(x, y - 1, '_#') + is(x, y + 1, '_#') >= 2)) cobbles(X, Y, '#6e665a');
       if (ch === 'f') { disc(X + 20, Y + 24, 18, 13, '#56663c'); disc(X + 18, Y + 22, 14, 9, '#5e6e42'); tree(X + 13 + r() * 3, Y + 22, .95); tree(X + 28, Y + 36, .8); }
       if (ch === 'r') { R(X, Y, TW, TW, '#6a6458'); for (var sy = 0; sy < 2; sy++) for (var sx = 0; sx < 2; sx++) { var col = sh('#8a8272', (r() - .5) * .12), ox = (sy % 2) * 10; R(X + sx * 20 + ox - (ox && sx ? 20 : 0) + .5, Y + sy * 20 + .5, 19, 19, col); R(X + sx * 20 + ox - (ox && sx ? 20 : 0) + .5, Y + sy * 20 + .5, 19, 1, sh(col, .15)); } }
-      if (ch === 'h') { R(X, Y, TW, TW, '#7a7258'); disc(X + 20, Y + 24, 16, 9, '#6a6450'); disc(X + 18, Y + 20, 12, 6, '#847c62'); disc(X + 15, Y + 18, 5, 2.5, '#948c72'); }
+      if (ch === 'h') { shadow(X + 22, Y + 32, 19, 6, .25); disc(X + 20, Y + 26, 18, 11, '#5e6e3e'); disc(X + 18, Y + 23, 15, 9, '#6e7e48'); disc(X + 15, Y + 20, 9, 5, '#7e8e54'); disc(X + 13, Y + 18, 4, 2, '#8e9e62');
+        disc(X + 27, Y + 27, 5, 3.5, '#6a6458'); disc(X + 26, Y + 26, 4, 2.5, '#827c6e'); R(X + 24, Y + 25, 2, 1, '#9a9486'); for (var hk = 0; hk < 4; hk++) R(X + 8 + r() * 22, Y + 18 + r() * 12, 1, 2.5, '#8a9a5a'); }
       if (ch === 'M') { R(X, Y, TW, TW, '#5e584e'); f.fillStyle = '#6e685c'; f.beginPath(); f.moveTo(X, Y + TW); f.lineTo(X + 14, Y + 6); f.lineTo(X + 26, Y + TW); f.fill(); f.fillStyle = '#7e786a'; f.beginPath(); f.moveTo(X + 14, Y + TW); f.lineTo(X + 28, Y + 12); f.lineTo(X + TW, Y + TW); f.fill(); R(X + 12, Y + 6, 4, 4, '#9a968a'); }
       if (ch === '~' || ch === 's' || ch === '=') {
         for (var wy = 0; wy < TW; wy += 2) R(X, Y + wy, TW, 2, wy < 8 ? '#2e4a5a' : wy < 30 ? '#365666' : '#3e6070');
@@ -258,6 +324,11 @@
     for (var y2 = 0; y2 < MH; y2++) for (var x2 = 0; x2 < MW; x2++) if (M.map[y2][x2] !== '#' && is(x2, y2 - 1, '#')) { R(x2 * TW, y2 * TW, TW, 5, 'rgba(10,8,6,.32)'); R(x2 * TW, y2 * TW + 5, TW, 3, 'rgba(10,8,6,.15)'); }
     f.strokeStyle = 'rgba(0,0,0,.07)'; f.lineWidth = .5; for (var gx2 = 0; gx2 <= MW; gx2++) { f.beginPath(); f.moveTo(gx2 * TW, 0); f.lineTo(gx2 * TW, MH * TW); f.stroke(); } for (var gy = 0; gy <= MH; gy++) { f.beginPath(); f.moveTo(0, gy * TW); f.lineTo(MW * TW, gy * TW); f.stroke(); }
     FIRES = [];
+    if (CH[M.ch].burn) {
+      for (var nb = 0; nb < 400 && FIRES.length < 16; nb++) { var bx2 = (r() * 11) | 0, by2 = (r() * MH) | 0; if (M.map[by2][bx2] === 'f') { FIRES.push([bx2 * TW + 6 + r() * 28, by2 * TW + 14 + r() * 22]); f.fillStyle = 'rgba(30,24,20,.35)'; f.beginPath(); f.ellipse(FIRES[FIRES.length - 1][0], FIRES[FIRES.length - 1][1] + 2, 9, 3.5, 0, 0, 6.283); f.fill(); } }
+      var smk = f.createLinearGradient(0, 0, 11 * TW, 0); smk.addColorStop(0, 'rgba(60,50,46,.28)'); smk.addColorStop(1, 'rgba(60,50,46,0)'); f.fillStyle = smk; f.fillRect(0, 0, 11 * TW, MH * TW);
+      FIRES.forEach(function (p) { var gr = f.createRadialGradient(p[0], p[1], 0, p[0], p[1], 46); gr.addColorStop(0, 'rgba(230,140,60,.3)'); gr.addColorStop(1, 'rgba(230,140,60,0)'); f.fillStyle = gr; f.fillRect(p[0] - 46, p[1] - 46, 92, 92); });
+    }
     if (night) {
       f.fillStyle = 'rgba(22,28,58,.36)'; f.fillRect(0, 0, MW * TW, MH * TW);
       // 燃燒中的城區：火堆放在城牆邊與空地，動畫在 draw() 裡畫
@@ -300,6 +371,7 @@
     if (M.range) { Object.keys(M.range.atk).forEach(function (k) { hl(k, 'rgba(190,90,70,.32)'); }); Object.keys(M.range.mv).forEach(function (k) { if (k[0] !== '_') hl(k, 'rgba(90,130,190,.38)'); }); }
     if (M.targets) M.targets.forEach(function (u) { g.strokeStyle = '#d8a088'; g.lineWidth = 3; g.strokeRect(u.x * TW + 2, u.y * TW + 2, TW - 4, TW - 4); });
     if (M.heals) M.heals.forEach(function (u) { g.strokeStyle = '#a8c890'; g.lineWidth = 3; g.strokeRect(u.x * TW + 2, u.y * TW + 2, TW - 4, TW - 4); });
+    if (M.obj && M.obj.type === 'seize' && M.obj.at) { g.strokeStyle = 'rgba(220,190,110,' + (.5 + .35 * Math.sin(t * 4)) + ')'; g.lineWidth = 2.5; g.strokeRect(M.obj.at[0] * TW + 3, M.obj.at[1] * TW + 3, TW - 6, TW - 6); }
     if (M.obj && M.obj.gate) { g.strokeStyle = 'rgba(200,170,100,' + (.5 + .3 * Math.sin(t * 4)) + ')'; g.lineWidth = 2; g.strokeRect(M.obj.gate[0] * TW + 3, M.obj.gate[1] * TW + 3, TW - 6, TW - 6); }
     // 路徑
     if (M.path && M.path.length > 1) { g.strokeStyle = 'rgba(220,200,150,.8)'; g.lineWidth = 4; g.beginPath(); M.path.forEach(function (p, i) { var X = p[0] * TW + TW / 2, Y = p[1] * TW + TW / 2; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.stroke(); }
@@ -340,14 +412,14 @@
     return '<div class="sinfo ' + (u.side ? 'e' : 'p') + '"><img src="' + portrait(u.id) + '"><div><b>' + esc(u.g.name) + '</b> <small>' + TNAME[u.g.type] + '・' + GR().WPN[GR().weaponOf(u.g)] + ' ' + GR().rank(u.g.wp) + (u.boss ? '・將' : '') + '　移動 ' + MOV[u.g.type] + '</small>' +
       '<div class="hpbar"><i style="width:' + Math.round(100 * u.hp / u.max) + '%"></i></div><small>HP ' + Math.round(u.hp) + ' / ' + u.max + '</small>' +
       '<div class="mpbar"><i style="width:' + Math.round(100 * u.mp / u.g.mpMax) + '%"></i></div><small>MP ' + Math.round(u.mp) + ' / ' + u.g.mpMax + '</small>' +
-      statGrid(u.g, u.side === 0 ? rosterOf(u.id) : null) +
+      statGrid(u.g, u.side === 0 ? rosterOf(u.id) : null) + (u.side === 1 ? persTag(u) : "") +
       '<div class="mv">' + u.load.map(function (id) { return '<span title="' + esc(mv[id].desc) + '">' + mv[id].name + '</span>'; }).join('') + '</div>' +
       (TRB[u.g.tb] ? '<div class="tr"><span class="tb" title="' + esc(TRB[u.g.tb].d) + '">' + TRB[u.g.tb].n + '</span><span class="ts" title="' + esc(TRS[u.g.ts].d) + '">' + TRS[u.g.ts].n + '</span>' + (u.items.length ? '　道具：' + u.items.map(function (i) { return ITEMS[i].n; }).join('、') : '') + '</div>' : '') + '</div></div>';
   }
   // 8 項數值＋成長進度條＋武器熟練度
   function statGrid(g, r) {
     var G8 = GR(), v = { pow: g.str, mag: g.int, skl: g.skl, spd: g.agi, def: g.lead, res: g.res };
-    var cells = ['pow', 'mag', 'skl', 'spd', 'def', 'res'].map(function (k) { var pr = r ? Math.min(1, (r.gp[k] || 0) / (100 * (1 + .2 * (r.gn[k] || 0)))) : 0; return '<span><em>' + G8.SNAME[k] + '</em>' + v[k] + (r ? '<i style="width:' + Math.round(pr * 100) + '%"></i>' : '') + '</span>'; }).join('');
+    var cells = ['pow', 'mag', 'skl', 'spd', 'def', 'res'].map(function (k) { var pr = r ? Math.min(1, (r.gp[k] || 0) / (100 * (1 + .4 * (r.gn[k] || 0)))) : 0; return '<span><em>' + G8.SNAME[k] + '</em>' + v[k] + (r ? '<i style="width:' + Math.round(pr * 100) + '%"></i>' : '') + '</span>'; }).join('');
     var w = G8.weaponOf(g), wp = r ? r.wp : g.wp, wr = wp % 20 / 20;
     return '<div class="st8">' + cells + '</div><div class="wpr">' + G8.WPN[w] + ' <b>' + G8.rank(wp) + '</b><span><i style="width:' + Math.round((G8.rankIdx(wp) >= 5 ? 1 : wr) * 100) + '%"></i></span></div>';
   }
@@ -442,7 +514,7 @@
   }
   function suspend() {
     store(SUS, { ch: M.ch, turn: M.turn, visited: M.visited, said: M.said, flags: M.flags, roster: SV.roster, mode: SV.mode,
-      units: M.units.filter(function (u) { return u.hp > 0; }).map(function (u) { return { uid: u.uid, id: u.id, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, tiles: u.tiles, lv: u.lv, load: u.load, items: u.items, boss: u.boss, ai: u.ai }; }) });
+      units: M.units.filter(function (u) { return u.hp > 0; }).map(function (u) { return { uid: u.uid, id: u.id, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, tiles: u.tiles, lv: u.lv, pers: u.pers, iq: u.iq, load: u.load, items: u.items, boss: u.boss, ai: u.ai }; }) });
   }
   function resume() {
     var s = load(SUS); if (!s) return titlePanel();
@@ -628,7 +700,9 @@
     M.phase = 1; M.busy = true; clearSel(); render();
     M.units.forEach(function (u) { if (u.side === 1) { u.moved = false; if (u.hp > 0) u.mp = Math.min(u.g.mpMax, u.mp + (tile(u.x, u.y).heal ? 10 : 5)); } });
     await banner('第 ' + M.turn + ' 回合　敵方', '#d8a088');
-    var list = M.units.filter(function (u) { return u.side === 1 && u.hp > 0; });
+    await reinforce();
+    M.pthreat = playerThreat();
+    var list = M.units.filter(function (u) { return u.side === 1 && u.hp > 0 && !u.moved; });
     var L = lord(); list.sort(function (a, b) { return man(a, L) - man(b, L); });
     for (var i = 0; i < list.length; i++) {
       var e = list[i]; if (e.hp <= 0) continue;
@@ -651,26 +725,112 @@
     });
     return best;
   }
+  // ════════════════ 敵軍 AI：個性 × 智慧 ════════════════
+  // 個性決定「想打誰、敢不敢冒險、要不要跟同伴一起行動」；智慧（1～3）越低，判斷越隨便。
+  var PERS = {
+    reckless: { n: '魯莽', d: '看到誰就衝誰，不管地形和包圍。', kill: .6, finish: .5, soft: 0, lord: .3, terrain: 0, team: 0, safety: 0, min: -999 },
+    hunter: { n: '獵殺', d: '專挑打得死的、HP 低的、治療師和術士，也盯著王女。', kill: 1.6, finish: 1.3, soft: 1.3, lord: .8, terrain: .4, team: .3, safety: .2, min: -999 },
+    cautious: { n: '謹慎', d: '只打有把握的仗，站好地形，HP 低就撤退到營寨或森林。', kill: 1, finish: .8, soft: .5, lord: .5, terrain: 1.3, team: 1, safety: 1.3, min: 55, retreat: .45 },
+    tactician: { n: '軍師', d: '和同伴一起推進、爭取支援，避開包圍，優先打王女。', kill: 1.2, finish: 1, soft: 1, lord: 1.2, terrain: 1, team: 1.6, safety: .8, min: 35 },
+  };
+  var DEFPERS = { imp_sword: ['reckless', 'hunter'], imp_spear: ['cautious', 'tactician'], imp_bow: ['hunter', 'cautious'], imp_cav: ['reckless', 'hunter'], imp_mage: ['tactician', 'cautious'], hek: ['reckless'], brand: ['tactician'] };
+  function assignPers(u, o) {
+    var list = DEFPERS[u.id] || ['reckless', 'hunter', 'cautious', 'tactician'];
+    u.pers = o.pers || list[(Math.random() * list.length) | 0];
+    u.iq = o.iq || (u.boss ? 3 : 1 + ((Math.random() * 2) | 0));
+  }
+  function persTag(u) { var P = PERS[u.pers]; return P ? '<div class="pers" title="' + esc(P.d) + '">個性：' + P.n + '　智慧 ' + '★'.repeat(u.iq) + '☆'.repeat(3 - u.iq) + '</div>' : ''; }
+  // 我方下回合能打到的格子（每格幾個人）
+  function playerThreat(side) {
+    side = side || 0; var th = {};
+    M.units.forEach(function (u) {
+      if (u.side !== side || u.hp <= 0) return; var r = reach(u), rg = RANGE[u.g.type], seen = {};
+      Object.keys(r).forEach(function (k) { if (k[0] === '_') return; var p = k.split(','), x = +p[0], y = +p[1];
+        for (var dx = -rg[1]; dx <= rg[1]; dx++) for (var dy = -rg[1]; dy <= rg[1]; dy++) { var d = Math.abs(dx) + Math.abs(dy); if (d < rg[0] || d > rg[1]) continue; var kk = (x + dx) + ',' + (y + dy); if (!seen[kk]) { seen[kk] = 1; th[kk] = (th[kk] || 0) + 1; } } });
+    });
+    return th;
+  }
+  function allyAdj(e, x, y) { return M.units.filter(function (v) { return v.hp > 0 && v.side === e.side && v !== e && Math.abs(v.x - x) + Math.abs(v.y - y) === 1; }).length; }
+  function atkOf(u) { return u.g.type === 'str' ? u.g.int : u.g.str; }
+  function defOf(u, mag) { return mag ? (u.g.res || u.g.lead) : u.g.lead; }
+  function estDmg(e, t) { return t.max * .32 * atkOf(e) / Math.max(20, defOf(t, e.g.type === 'str')) * (e.max / 2500); }
+  function enemyChoose(e, tiles, th) {
+    var P = PERS[e.pers] || PERS.reckless, noise = (3 - (e.iq || 1)) * 16, best = null;
+    tiles.forEach(function (k) {
+      var p = k.split(','), x = +p[0], y = +p[1];
+      M.units.forEach(function (t) {
+        if (t.hp <= 0 || t.side === e.side || !inRange(e, x, y, t)) return;
+        var sc = 50, est = estDmg(e, t) * (1 + .3 * allyAdj(e, x, y));
+        if (est >= t.hp) sc += 60 * P.kill;
+        sc += (1 - t.hp / t.max) * 40 * P.finish;
+        if (t.g.type === 'str' || hasHeal(t)) sc += 15 * P.soft;
+        if (t.id === LORD) sc += 25 * P.lord;
+        sc += tile(x, y).def * 8 * P.terrain;
+        sc += allyAdj(e, x, y) * 10 * P.team - supporters(t).length * 10 * P.team;
+        if (Math.abs(x - t.x) + Math.abs(y - t.y) === 2) sc += 8 * P.terrain;
+        sc -= (th[k] || 0) * 5 * P.safety;
+        if (P.retreat && e.hp < e.max * .6) sc -= 15;
+        sc += (Math.random() - .5) * noise;
+        if (!best || sc > best.sc) best = { sc: sc, x: x, y: y, t: t };
+      });
+    });
+    return best;
+  }
   async function enemyAct(e) {
-    var o = M.obj;
+    var o = M.obj, P = PERS[e.pers] || PERS.reckless, th = M.pthreat || {};
     if (e.ai === 'wait') { var near = M.units.some(function (p) { return p.side === 0 && p.hp > 0 && man(p, e) <= MOV[e.g.type] + 3; }); if (!near) return; e.ai = 'charge'; }
     if (e.ai === 'guard') {
-      var b0 = bestAttack(e, [e.x + ',' + e.y]);
+      var b0 = enemyChoose(e, [e.x + ',' + e.y], th);
       if (b0) await engage(e, b0.t);
       return;
     }
     var r = reach(e), tiles = Object.keys(r).filter(function (k) { return k[0] !== '_'; });
-    var b = bestAttack(e, tiles);
-    if (b) {
+    var foes = M.units.filter(function (p) { return p.side === 0 && p.hp > 0; });
+    // 謹慎：HP 低就撤退（往營寨、城門或森林，遠離我軍）
+    if (P.retreat && e.hp < e.max * P.retreat) {
+      var rk = null, rs = -Infinity;
+      tiles.forEach(function (k) { var pp = k.split(','), x = +pp[0], y = +pp[1], t = tile(x, y), dmin = Math.min.apply(null, foes.map(function (f) { return Math.abs(f.x - x) + Math.abs(f.y - y); }));
+        var sc = (t.heal ? 40 : 0) + t.def * 10 + Math.min(dmin, 8) * 4 - (th[k] || 0) * 12 + (Math.random() - .5) * (3 - e.iq) * 10; if (sc > rs) { rs = sc; rk = k; } });
+      if (rk && rk !== e.x + ',' + e.y) { var rp = rk.split(','); floatTxt(e, '撤退', '#c8b8a0'); await animMove(e, pathTo(r, +rp[0], +rp[1])); }
+      return;
+    }
+    var b = enemyChoose(e, tiles, th);
+    if (b && b.sc >= P.min) {
       if (b.x !== e.x || b.y !== e.y) await animMove(e, pathTo(r, b.x, b.y));
       await sleep(120);
       await engage(e, b.t); return;
     }
-    // 沒有可打的：往目標前進（防守戰往城門；否則往最近的我軍）
-    var goals = o.type === 'defend' ? [o.gate] : M.units.filter(function (p) { return p.side === 0 && p.hp > 0; }).map(function (p) { return [p.x, p.y]; });
-    var dm = distMap(e, goals), bestK = null, bd = Infinity;
-    tiles.forEach(function (k) { var d = dm[k]; if (d != null && d < bd) { bd = d; bestK = k; } });
-    if (bestK && bestK !== e.x + ',' + e.y) { var pp = bestK.split(','); await animMove(e, pathTo(r, +pp[0], +pp[1])); }
+    // 沒有好打的：往目標前進。獵殺型盯最弱的人，軍師盯王女；謹慎和軍師會避開我軍火力、靠著同伴走
+    var goals;
+    if (o.type === 'defend') goals = [o.gate];
+    else if (e.pers === 'tactician' && lord()) goals = [[lord().x, lord().y]];
+    else if (e.pers === 'hunter') { var weak = foes.slice().sort(function (a, c) { return (a.hp / a.max + (a.g.type === 'str' ? -.2 : 0)) - (c.hp / c.max + (c.g.type === 'str' ? -.2 : 0)); })[0]; goals = weak ? [[weak.x, weak.y]] : []; }
+    else goals = foes.map(function (p) { return [p.x, p.y]; });
+    var dm = distMap(e, goals), bestK = null, bd = Infinity, here = e.x + ',' + e.y;
+    tiles.forEach(function (k) {
+      var d = dm[k]; if (d == null) return; var pp = k.split(',');
+      var sc = d + (th[k] || 0) * 3 * P.safety - allyAdj(e, +pp[0], +pp[1]) * 2 * P.team - tile(+pp[0], +pp[1]).def * P.terrain + (Math.random() - .5) * (3 - e.iq) * 2;
+      if (sc < bd) { bd = sc; bestK = k; }
+    });
+    // 謹慎型：前進會被三個人以上打到就待在原地
+    if (e.pers === 'cautious' && bestK && (th[bestK] || 0) >= 3 && (th[here] || 0) < 3) bestK = here;
+    if (bestK && bestK !== here) { var pq = bestK.split(','); await animMove(e, pathTo(r, +pq[0], +pq[1])); }
+  }
+  // 增援：營寨出兵（我方站在營寨上，或營寨被我方佔住就不會出）
+  async function reinforce() {
+    var C = CH[M.ch]; if (!C.reinf) return;
+    M.flags.rn = M.flags.rn || {};
+    for (var i = 0; i < C.reinf.length; i++) {
+      var rf = C.reinf[i], n = M.flags.rn[i] || 0;
+      if (M.turn < rf.from || (M.turn - rf.from) % rf.every || n >= rf.max) continue;
+      var occ = unitAt(rf.at[0], rf.at[1]);
+      if (occ && occ.side === 0) { if (!M.said['cut' + i]) { M.said['cut' + i] = 1; floatTxt({ x: rf.at[0], y: rf.at[1] }, '增援被截斷', '#a8c890'); } continue; }
+      var spot = [[0, 0], [0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(function (d) { return [rf.at[0] + d[0], rf.at[1] + d[1]]; }).filter(function (p) { return isFinite(cost({ g: { type: 'gen' } }, p[0], p[1])) && !unitAt(p[0], p[1]); })[0];
+      if (!spot) continue;
+      var id = rf.units[n % rf.units.length], nu = mkUnit({ id: id, x: spot[0], y: spot[1], lv: rf.lv }, 1);
+      nu.moved = true; M.units.push(nu); M.flags.rn[i] = n + 1;
+      floatTxt({ x: spot[0], y: spot[1] }, '增援', '#d8a088'); await sleep(350);
+    }
   }
   function distMap(u, goals) {
     var d = {}, q = [];
@@ -694,7 +854,7 @@
     SV.ch = M.ch + 1; saveCampaign();
     var last = SV.ch >= CH.length;
     setExtra('<div class="spanel sres"><h2>' + esc(C.name) + '　完成</h2><p>回合數：' + M.turn + '　存活：' + aliveRoster().length + ' 人</p>' +
-      (last ? '<p>第一章到此結束，後面的章節製作中。感謝遊玩！</p><div class="dbtns"><button data-a="quit" class="big">回主選單</button></div>' : '<div class="dbtns"><button data-a="next" class="big">下一章：' + esc(CH[SV.ch].name) + '</button><button data-a="quit">存檔並回主選單</button></div>') + '</div>');
+      (last ? '<p>目前的章節到此結束，後面的章節製作中。感謝遊玩！</p><div class="dbtns"><button data-a="quit" class="big">回主選單</button></div>' : '<div class="dbtns"><button data-a="next" class="big">下一章：' + esc(CH[SV.ch].name) + '</button><button data-a="quit">存檔並回主選單</button></div>') + '</div>');
   }
   async function lose() {
     M.busy = true;
@@ -783,12 +943,15 @@
       var u = mine[i]; if (u.hp <= 0 || M.phase !== 0 || checkEnd()) break;
       var r = reach(u), tiles = Object.keys(r).filter(function (k) { return k[0] !== '_'; });
       var cautious = (u.id === LORD && M.units.some(function (v) { return v.side === 0 && v.hp > 0 && v !== u; })) || M.obj.type === 'defend';
+      var eth = u.id === LORD ? playerThreat(1) : null;
+      if (eth) tiles = tiles.filter(function (k) { return (eth[k] || 0) <= 1; }).concat(tiles.filter(function (k) { return (eth[k] || 0) > 1; }).length && !tiles.some(function (k) { return (eth[k] || 0) <= 1; }) ? tiles : []);
       var b = bestAttack(u, tiles);
-      if (b && (!cautious || b.t.hp / b.t.max < .7 || u.hp / u.max > .6)) {
+      if (b && (!cautious || b.t.hp / b.t.max < .5 && u.hp / u.max > .6)) {
         await animMove(u, pathTo(r, b.x, b.y)); await engage(u, b.t);
       } else {
         var goals;
-        if (M.obj.type === 'seize' && u.id === LORD && !M.units.some(function (e) { return e.side === 1 && e.hp > 0 && e.uid === 'boss'; })) goals = [[20, 2]];
+        if (M.obj.type === 'seize' && u.id === LORD && !M.units.some(function (e) { return e.side === 1 && e.hp > 0 && e.uid === 'boss'; })) goals = [M.obj.at || [20, 2]];
+        else if (u.id === LORD) goals = M.units.filter(function (v) { return v.side === 0 && v.hp > 0 && v !== u; }).map(function (v) { return [v.x, v.y]; });
         else if (M.obj.type === 'defend') goals = [[M.obj.gate[0] + 2, M.obj.gate[1]]];
         else goals = M.units.filter(function (e) { return e.side === 1 && e.hp > 0; }).map(function (e) { return [e.x, e.y]; });
         var dm = distMap(u, goals), bk = null, bd = Infinity;
