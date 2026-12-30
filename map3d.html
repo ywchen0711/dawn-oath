@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>晨曦誓約・積木地圖預覽</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; background: #15120f; color: #e4dac4; font-family: "Noto Serif TC", "Microsoft JhengHei", serif; overflow: hidden; }
+    #cv { display: block; width: 100vw; height: 100vh; cursor: grab; }
+    #bar { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 8px; align-items: center; padding: 10px 14px; background: linear-gradient(#15120fdd, #15120f00); flex-wrap: wrap; }
+    #bar h1 { margin: 0 12px 0 0; font-size: 22px; color: #c8a050; letter-spacing: 4px; }
+    button { background: #2a241e; color: #e4dac4; border: 2px solid #000; box-shadow: 0 0 0 1px #4a3e30 inset; padding: 5px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+    #tip { position: fixed; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 13px; color: #a49a84; pointer-events: none; text-shadow: 1px 1px 0 #000; }
+  </style>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+  <div id="bar"><h1>積木地圖預覽</h1>
+    <button data-ch="0">第一章　王都陷落</button><button data-ch="1">第二章　邊境之森</button>
+    <button id="skin">皮膚：原膚色</button>
+    <a href="gallery3d.html" style="color:#a49a84;margin-left:auto">← 人偶畫廊</a>
+  </div>
+  <div id="tip">拖曳旋轉・右鍵拖曳平移・滾輪縮放</div>
+  <script>window.Sango = {};</script>
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/sprites.js?v=1"></script>
+  <script src="js/spriteimg.js?v=1"></script>
+  <script src="js/sound.js?v=1"></script>
+  <script src="js/heroes.js?v=6"></script>
+  <script src="js/cast.js?v=3"></script>
+  <script src="js/units.js?v=4"></script>
+  <script src="js/growth.js?v=2"></script>
+  <script src="js/props.js?v=1"></script>
+  <script src="js/duel.js?v=4"></script>
+  <script src="js/slg.js?v=5"></script>
+  <script src="js/brick3d.js?v=2"></script>
+  <script src="js/brick3d-map.js?v=1"></script>
+  <script>
+  (function () {
+    var O = window.Oath, T = THREE, B = O.B3, CH = Sango.SLG.CH;
+    var q = new URLSearchParams(location.search), yellow = !!q.get('yellow');
+    var cv = document.getElementById('cv');
+    var R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(Math.min(2, devicePixelRatio)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+    R.toneMapping = T.ACESFilmicToneMapping;
+    var S, cam = new T.PerspectiveCamera(32, 1, .5, 500), tick = [], orbit = { th: 0, ph: .95, r: 72, tx: 0, tz: 2 };
+    function unitLook(id) { var u = O.UNITS.filter(function (v) { return v.id === id; })[0]; return u && u.look; }
+    function load(ci) {
+      var C = CH[ci], night = !!C.night;
+      S = new T.Scene(); tick = [];
+      S.background = new T.Color(night ? '#1e2636' : '#7a8a96'); S.fog = new T.Fog(S.background, 110, 220);
+      R.toneMappingExposure = night ? 1.35 : 1.25;
+      S.add(new T.HemisphereLight(night ? '#6a7aa8' : '#fff4e0', night ? '#2a2a34' : '#4a4436', night ? 1.9 : 1.3));
+      var sun = new T.DirectionalLight(night ? '#8a9ad0' : '#fff0d8', night ? 1.5 : 2.3); sun.position.set(-20, 40, 26); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+      var sc = sun.shadow.camera; sc.left = -36; sc.right = 36; sc.top = 24; sc.bottom = -24; sc.far = 120; sun.shadow.bias = -.0004; S.add(sun);
+      var m = B.buildMap(C.map, { night: night, burn: !!C.burn, visits: C.visit, seed: 11 + ci });
+      S.add(m.group);
+      tick.push(B.makeFires(S, m.fires, night ? 8 : 6));
+      tick.push(B.makeSmoke(S, m.smokes));
+      m.lamps.forEach(function (p) { var L = new T.PointLight('#f0b860', 4, 6, 1.8); L.position.copy(p); S.add(L); });
+      // 單位
+      var units = [];
+      function put(id, x, y, side, face) {
+        var lk = unitLook(id); if (!lk) return;
+        var f = B.figure(lk, { yellow: yellow }), p = m.toWorld(x, y); f.position.copy(p); f.scale.setScalar(.6); f.rotation.y = face;
+        var ring = new T.Mesh(new T.CylinderGeometry(.85, .85, .05, 24), B.trans(side ? '#c0503a' : '#4a7ac0', .7)); ring.position.copy(p); ring.position.y += .02; ring.receiveShadow = true;
+        S.add(ring); S.add(f); units.push(f);
+      }
+      var who = ci === 0 ? ['tia', 'graham', 'mire'] : ['tia', 'graham', 'mire', 'rowan', 'banks'];
+      C.deploy.forEach(function (d, i) { if (who[i]) put(who[i], d[0], d[1], 0, Math.PI / 2); });
+      C.enemies.forEach(function (e) { put(e.id, e.x, e.y, 1, -Math.PI / 2); });
+      tick.push(function (t) { units.forEach(function (f) { B.animate(f, t + f.userData.t, 0); }); });
+      orbit.r = 72; orbit.th = 0; orbit.ph = .95;
+    }
+    function placeCam() { cam.position.set(orbit.tx + Math.sin(orbit.th) * Math.cos(orbit.ph) * orbit.r, Math.sin(orbit.ph) * orbit.r, orbit.tz + Math.cos(orbit.th) * Math.cos(orbit.ph) * orbit.r); cam.lookAt(orbit.tx, 0, orbit.tz); }
+    var drag = null;
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, th: orbit.th, ph: orbit.ph, tx: orbit.tx, tz: orbit.tz, pan: e.button === 2 }; });
+    addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (drag.pan) { var k = orbit.r * .0015, c = Math.cos(orbit.th), s = Math.sin(orbit.th); orbit.tx = drag.tx - (dx * c + dy * s) * k; orbit.tz = drag.tz - (-dx * s + dy * c) * k; }
+      else { orbit.th = drag.th - dx * .006; orbit.ph = Math.max(.25, Math.min(1.45, drag.ph + dy * .005)); } });
+    addEventListener('pointerup', function () { drag = null; });
+    cv.addEventListener('wheel', function (e) { orbit.r = Math.max(12, Math.min(140, orbit.r * (e.deltaY > 0 ? 1.1 : .9))); e.preventDefault(); }, { passive: false });
+    [].forEach.call(document.querySelectorAll('[data-ch]'), function (b) { b.onclick = function () { load(+b.dataset.ch); }; });
+    document.getElementById('skin').onclick = function () { yellow = !yellow; this.textContent = '皮膚：' + (yellow ? '經典黃色' : '原膚色'); load(cur); };
+    function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+    addEventListener('resize', resize); resize();
+    var cur = +(q.get('ch') || 0); load(cur);
+    [].forEach.call(document.querySelectorAll('[data-ch]'), function (b) { b.addEventListener('click', function () { cur = +b.dataset.ch; }); });
+    if (q.get('r')) orbit.r = +q.get('r'); if (q.get('ph')) orbit.ph = +q.get('ph'); if (q.get('th')) orbit.th = +q.get('th'); if (q.get('tx')) orbit.tx = +q.get('tx'); if (q.get('tz')) orbit.tz = +q.get('tz');
+    var t0 = performance.now();
+    (function loop() { var t = (performance.now() - t0) / 1000; tick.forEach(function (f) { f(t); }); placeCam(); R.render(S, cam); requestAnimationFrame(loop); })();
+  })();
+  </script>
+</body>
+</html>
