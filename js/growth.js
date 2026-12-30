@@ -9,7 +9,7 @@
   G.RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
   var LOOKW = { sword: 'sword', rapier: 'sword', greatsword: 'sword', dagger: 'sword', lance: 'lance', spear: 'lance', axe: 'axe', bow: 'bow', staff: 'staff', branch: 'staff', tome: 'tome', claw: 'claw', stone: 'stone' };
   // 起始熟練度（沒寫的是 25 = D）
-  var WSTART = { graham: 45, victor: 45, balthar: 45, valen: 65, sefran: 95, igris: 85, gorm: 85, hek: 30, brand: 35, kassel: 40 };
+  var WSTART = { graham: 45, victor: 45, balthar: 45, valen: 65, sefran: 95, igris: 85, gorm: 85, hek: 30, brand: 35, kassel: 40, drass: 45 };
   G.rankIdx = function (p) { return Math.max(0, Math.min(5, Math.floor(p / 20))); };
   G.rank = function (p) { return G.RANKS[G.rankIdx(p)]; };
   G.weaponOf = function (def) { return def.wpn || LOOKW[def.look && def.look.weapon] || 'sword'; };

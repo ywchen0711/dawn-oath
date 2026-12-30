@@ -93,6 +93,7 @@
         if (ch === '=') { for (var pl = 0; pl < 4; pl++) b.add('box', pl % 2 ? '#7e5a38' : '#8a6440', cx - .9 + pl * .6, .35, cz, .56, .16, S * .9); [-1, 1].forEach(function (sZ) { b.add('box', '#5a3e28', cx, .51, cz + sZ * S * .43, S, .5, .1); b.add('cyl', '#5a3e28', cx - S / 2 + .1, -.2, cz + sZ * S * .43, .22, 1.2, .22); }); H[x + ',' + y] = .51; }
         else H[x + ',' + y] = ch === 's' ? .3 : .24;
       }
+      else if (ch === 'o') { b.add('box', '#7e94a6', cx, -1.6, cz, S, .2, S); for (var cq = 0; cq < 3; cq++) { var qs = .9 + r() * .8; b.add('sph', cq ? '#dfe5e9' : '#c8d2d8', cx + (r() - .5) * 1.4, -.35 + r() * .3, cz + (r() - .5) * 1.4, qs * 1.6, qs * .7, qs * 1.3); } H[x + ',' + y] = -.2; }
       else if (ch === '*') { plate(cx, cz, '#d8dcde', true); }
       else if (ch === '#') { plate(cx, cz, '#5e5e5a', false); H[x + ',' + y] = 2.1; }
       else if (ch === 'M') { plate(cx, cz, '#6a665e', true); for (var lv = 0; lv < 4; lv++) { var ww = S - lv * .5; b.add('box', lv === 3 ? '#e4e6e4' : BRICK[lv % 3], cx + (r() - .5) * .2, P + lv * .9, cz, ww, .9, ww); } H[x + ',' + y] = P + 3.6; }

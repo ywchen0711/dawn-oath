@@ -27,6 +27,7 @@
     'C': { n: '城門', cost: A1, terr: 'city', def: 2, heal: .2 },
     'F': { n: '營寨', cost: A1, terr: 'city', def: 2, heal: .15 },
     'V': { n: '村莊', cost: A1, terr: 'plain', def: 0 },
+    'o': { n: '雲海', cost: null, def: 0 },
     '*': { n: '雪地', cost: { gen: 2, cav: 3, bow: 2, str: 2 }, terr: 'snow', def: 0 },
   };
   var MOV = { gen: 5, cav: 7, bow: 5, str: 4 };
@@ -118,7 +119,7 @@
       boss: { hek: '王女就在這裡！抓住她，皇帝陛下重重有賞！', banks: '嘿，別怪我，我只是收錢辦事。' },
     },
   ];
-  CH.push.apply(CH, CH2()); CH.push.apply(CH, CH3());
+  CH.push.apply(CH, CH2()); CH.push.apply(CH, CH3()); CH.push.apply(CH, CH4());
   function CH2() { return [
     {
       name: '第二章　邊境之森', burn: true, obj: { type: 'seize', at: [22, 6], txt: '緹雅抵達邊境要塞的城門並「佔領」' },
@@ -241,8 +242,72 @@
       ],
     },
   ]; }
+  function CH4() { return [
+    {
+      name: '第四章　雲門之戰', obj: { type: 'defend', gate: [2, 6], turns: 8, txt: '守住雲門 8 回合（敵人踏上雲門就失敗）' },
+      map: [
+        'oooooooooooooooooooooooo',
+        'oo#____f___oooooooo...oo',
+        'oo#_V____f._rrrrrrr..F.o',
+        'oo#___ff____ooooooo....o',
+        'oo#_____hh__oooooooo..oo',
+        'oo#___V_____ooooooo...oo',
+        'ooC_____f___rrrrrrr..F.o',
+        'oo#__f______ooooooo...oo',
+        'oo#____hh___oooooooo..oo',
+        'oo#__V___f__ooooooo....o',
+        'oo#_______._rrrrrrr..F.o',
+        'oo#__ff_____ooooooo...oo',
+        'oooooooooooooooooooooooo',
+      ],
+      deploy: [[4, 6], [3, 5], [3, 7], [4, 4], [4, 8], [5, 6], [3, 3]],
+      rreinf: false,
+      enemies: [
+        { id: 'imp_sword', x: 20, y: 1, lv: 5, pers: 'reckless' }, { id: 'imp_spear', x: 19, y: 3, lv: 5 }, { id: 'imp_cav', x: 20, y: 5, lv: 5, pers: 'hunter' },
+        { id: 'imp_spear', x: 20, y: 7, lv: 5 }, { id: 'imp_sword', x: 19, y: 9, lv: 5 }, { id: 'imp_cav', x: 20, y: 11, lv: 5, pers: 'reckless' },
+        { id: 'imp_bow', x: 22, y: 3, lv: 5 }, { id: 'imp_bow', x: 22, y: 9, lv: 5 }, { id: 'imp_mage', x: 21, y: 4, lv: 5, ai: 'wait' }, { id: 'imp_mage', x: 21, y: 8, lv: 5, ai: 'wait' },
+        { id: 'drass', x: 22, y: 6, lv: 7, boss: 1, ai: 'wait', uid: 'boss', pers: 'reckless', iq: 3 },
+      ],
+      reinf: [
+        { at: [21, 2], from: 2, every: 2, max: 2, units: ['imp_sword', 'imp_bow'], lv: 5 },
+        { at: [21, 6], from: 3, every: 2, max: 2, units: ['imp_spear', 'imp_cav'], lv: 5 },
+        { at: [21, 10], from: 2, every: 2, max: 2, units: ['imp_sword', 'imp_mage'], lv: 5 },
+      ],
+      visit: [
+        { x: 4, y: 2, style: 'blue', join: { id: 'victor', lv: 5 }, say: [['維克多', '啊……人類的軍隊？不，不對，帝國不會帶著羽族的孩子一起走。'], ['琉恩', '他是熔爐那邊逃出來的人。長老收留了他。'], ['維克多', '維克多，前帝國星脈熔爐研究員。……也是幫兇。'], ['緹雅', '熔爐裡燒的是什麼？'], ['維克多', '羽族。活生生的羽族。'], ['維克多', '我知道熔爐的構造、知道帝國的祕密。……讓我跟你們走吧。總得做點什麼，才能晚上睡得著。']] },
+        { x: 6, y: 5, style: 'shop', item: 'liang', say: [['羽族商人', '人類……算了，你們在守雲門，就是朋友。這袋雲麥麵包拿去！']] },
+        { x: 5, y: 9, style: 'home', item: 'yao', say: [['羽族孩子', '姊姊，你們會把壞人趕走嗎？這是媽媽做的藥膏！']] },
+      ],
+      boss: { drass: '雲門後面就是天空城？很好。把礙事的全砍了，羽族一個都別放跑！' },
+      turn: {
+        2: [{ say: [['瓦倫', '（飛空船上）……德拉斯，命令是「帶回羽族」，不是屠城。'], ['德拉斯', '黑騎士大人管好您的劍就行了。這裡的仗，我來打。'], ['緹雅', '……那是瓦倫。攻破王都的黑騎士。']] }],
+        4: [{ spawn: [{ id: 'imp_cav', x: 21, y: 1, lv: 6, pers: 'hunter' }, { id: 'imp_cav', x: 21, y: 11, lv: 6, pers: 'reckless' }] }, { say: [['德拉斯', '第二艘船靠岸！全軍，過橋！']] }],
+        6: [{ say: [['瓦倫', '……'], ['瓦倫', '（為什麼那個王女，要為了羽族拚命？）']] }],
+      },
+      intro: [
+        [NAR, '琉恩帶著一行人穿過雲層，來到浮在雲海上的羽族天空城。'],
+        ['琉恩', '這裡就是雲門。門後面是長老們住的神殿。……人類，這是第一次有人類站在這裡。'],
+        ['羽族長老', '王女，你們的來意我知道了。但「天空的誓約」，不是說給就給的東西。'],
+        [NAR, '話還沒說完，東方的雲層被撕開。三艘帝國的飛空船靠上了天空城的碼頭。'],
+        ['席菈', '是帝國的空運艦隊……他們跟著我們上來了！'],
+        ['羽族長老', '……雲門若被攻破，神殿裡的孩子們就逃不掉了。'],
+        ['緹雅', '那就由我們來守。長老，請相信我們一次。'],
+        [NAR, '【勝利條件】守住雲門（西邊城牆上發光的門）8 回合。敵人踏上雲門、或緹雅被擊破就會失敗。'],
+        [NAR, '【提示】敵人只能走三座天橋過來，在橋頭擋住最有利。城裡的三棟房子可以拜訪。碼頭每隔兩回合會再放下援兵。'],
+      ],
+      outro: [
+        [NAR, '第八回合，羽族的戰士從神殿飛出，帝國的飛空船一艘接一艘退回雲層。'],
+        ['德拉斯', '撤退……？不，是黑騎士下的命令。可惡！'],
+        ['羽族長老', '……人類的王女，你守住了我們的孩子。'],
+        ['羽族長老', '三百年前，人類的王與羽族的女王在這扇門前立誓：「當黑夜吞沒大地，晨曦會從誓約之手升起。」'],
+        ['緹雅', '晨曦誓約……手背上的這個印記，就是它嗎？'],
+        ['羽族長老', '誓約有三把鑰匙。羽族的那一把，從今天起交給你。另外兩把，在狼族的荒原和龍的山脈。'],
+        ['維克多', '……而帝國的熔爐，正需要這三族的力量。我們得比皇帝先找到它們。'],
+      ],
+    },
+  ]; }
   var DEATH = {
-    graham: '殿下……請……活下去……', mire: '對不起……我……治不好自己……', rowan: '栗子……快跑……', banks: '哈……這下……收不到錢了……', isaac: '……還沒……射中他……', ashlyn: '森林……對不起……', sila: '灰爪……對不起……飛不動了……', liun: '天空……好遠……',
+    graham: '殿下……請……活下去……', mire: '對不起……我……治不好自己……', rowan: '栗子……快跑……', banks: '哈……這下……收不到錢了……', isaac: '……還沒……射中他……', ashlyn: '森林……對不起……', sila: '灰爪……對不起……飛不動了……', liun: '天空……好遠……', victor: '……這樣……算是贖罪了嗎……',
   };
 
   // ════════════════ 存檔 ════════════════
@@ -347,6 +412,7 @@
       if (ch === 'r') { R(X, Y, TW, TW, '#6a6458'); for (var sy = 0; sy < 2; sy++) for (var sx = 0; sx < 2; sx++) { var col = sh('#8a8272', (r() - .5) * .12), ox = (sy % 2) * 10; R(X + sx * 20 + ox - (ox && sx ? 20 : 0) + .5, Y + sy * 20 + .5, 19, 19, col); R(X + sx * 20 + ox - (ox && sx ? 20 : 0) + .5, Y + sy * 20 + .5, 19, 1, sh(col, .15)); } }
       if (ch === 'h') { shadow(X + 22, Y + 32, 19, 6, .25); disc(X + 20, Y + 26, 18, 11, '#5e6e3e'); disc(X + 18, Y + 23, 15, 9, '#6e7e48'); disc(X + 15, Y + 20, 9, 5, '#7e8e54'); disc(X + 13, Y + 18, 4, 2, '#8e9e62');
         disc(X + 27, Y + 27, 5, 3.5, '#6a6458'); disc(X + 26, Y + 26, 4, 2.5, '#827c6e'); R(X + 24, Y + 25, 2, 1, '#9a9486'); for (var hk = 0; hk < 4; hk++) R(X + 8 + r() * 22, Y + 18 + r() * 12, 1, 2.5, '#8a9a5a'); }
+      if (ch === 'o') { for (var cy3 = 0; cy3 < TW; cy3 += 2) R(X, Y + cy3, TW, 2, cy3 < 20 ? '#8aa0b0' : '#94aaba'); for (var cc = 0; cc < 3; cc++) { var qx = X + 4 + r() * 30, qy = Y + 6 + r() * 26; disc(qx, qy, 9 + r() * 5, 4 + r() * 2, '#c8d2d8'); disc(qx - 2, qy - 1.5, 6, 3, '#dee4e8'); } }
       if (ch === 'M') { R(X, Y, TW, TW, '#5e584e'); f.fillStyle = '#6e685c'; f.beginPath(); f.moveTo(X, Y + TW); f.lineTo(X + 14, Y + 6); f.lineTo(X + 26, Y + TW); f.fill(); f.fillStyle = '#7e786a'; f.beginPath(); f.moveTo(X + 14, Y + TW); f.lineTo(X + 28, Y + 12); f.lineTo(X + TW, Y + TW); f.fill(); R(X + 12, Y + 6, 4, 4, '#9a968a'); }
       if (ch === '~' || ch === 's' || ch === '=') {
         for (var wy = 0; wy < TW; wy += 2) R(X, Y + wy, TW, 2, wy < 8 ? '#2e4a5a' : wy < 30 ? '#365666' : '#3e6070');
@@ -454,7 +520,7 @@
     if (M.range) { Object.keys(M.range.atk).forEach(function (k) { hl(k, 'rgba(190,90,70,.32)'); }); Object.keys(M.range.mv).forEach(function (k) { if (k[0] !== '_') hl(k, 'rgba(90,130,190,.38)'); }); }
     if (M.targets) M.targets.forEach(function (u) { g.strokeStyle = '#d8a088'; g.lineWidth = 3; g.strokeRect(u.x * TW + 2, u.y * TW + 2, TW - 4, TW - 4); });
     if (M.heals) M.heals.forEach(function (u) { g.strokeStyle = '#a8c890'; g.lineWidth = 3; g.strokeRect(u.x * TW + 2, u.y * TW + 2, TW - 4, TW - 4); });
-    if (M.obj && M.obj.type === 'seize' && M.obj.at) { g.strokeStyle = 'rgba(220,190,110,' + (.5 + .35 * Math.sin(t * 4)) + ')'; g.lineWidth = 2.5; g.strokeRect(M.obj.at[0] * TW + 3, M.obj.at[1] * TW + 3, TW - 6, TW - 6); }
+    if (M.obj && (M.obj.at || M.obj.gate)) { var GA = M.obj.at || M.obj.gate; g.strokeStyle = 'rgba(220,190,110,' + (.5 + .35 * Math.sin(t * 4)) + ')'; g.lineWidth = 2.5; g.strokeRect(GA[0] * TW + 3, GA[1] * TW + 3, TW - 6, TW - 6); }
     if (M.obj && M.obj.gate) { g.strokeStyle = 'rgba(200,170,100,' + (.5 + .3 * Math.sin(t * 4)) + ')'; g.lineWidth = 2; g.strokeRect(M.obj.gate[0] * TW + 3, M.obj.gate[1] * TW + 3, TW - 6, TW - 6); }
     // 路徑
     if (M.path && M.path.length > 1) { g.strokeStyle = 'rgba(220,200,150,.8)'; g.lineWidth = 4; g.beginPath(); M.path.forEach(function (p, i) { var X = p[0] * TW + TW / 2, Y = p[1] * TW + TW / 2; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.stroke(); }
@@ -823,7 +889,7 @@
     cautious: { n: '謹慎', d: '只打有把握的仗，站好地形，HP 低就撤退到營寨或森林。', kill: 1, finish: .8, soft: .5, lord: .5, terrain: 1.3, team: 1, safety: 1.3, min: 55, retreat: .45 },
     tactician: { n: '軍師', d: '和同伴一起推進、爭取支援，避開包圍，優先打王女。', kill: 1.2, finish: 1, soft: 1, lord: 1.2, terrain: 1, team: 1.6, safety: .8, min: 35 },
   };
-  var DEFPERS = { imp_sword: ['reckless', 'hunter'], imp_spear: ['cautious', 'tactician'], imp_bow: ['hunter', 'cautious'], imp_cav: ['reckless', 'hunter'], imp_mage: ['tactician', 'cautious'], hek: ['reckless'], brand: ['tactician'], kassel: ['hunter'] };
+  var DEFPERS = { imp_sword: ['reckless', 'hunter'], imp_spear: ['cautious', 'tactician'], imp_bow: ['hunter', 'cautious'], imp_cav: ['reckless', 'hunter'], imp_mage: ['tactician', 'cautious'], hek: ['reckless'], brand: ['tactician'], kassel: ['hunter'], drass: ['reckless'] };
   function assignPers(u, o) {
     var list = DEFPERS[u.id] || ['reckless', 'hunter', 'cautious', 'tactician'];
     u.pers = o.pers || list[(Math.random() * list.length) | 0];
