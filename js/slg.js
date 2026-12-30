@@ -59,7 +59,7 @@
   var NAR = '　';
   var CH = [
     {
-      name: '第一章　王都陷落', night: true, obj: { type: 'boss', boss: 'boss', txt: '擊破把守東門的赫克百夫長' },
+      name: '第一章　王都陷落', night: true, rreinf: { from: 5, chance: .2, max: 1 }, obj: { type: 'boss', boss: 'boss', txt: '擊破把守東門的赫克百夫長' },
       map: [
         '########################',
         '#F___#_____V____#______#',
@@ -352,7 +352,7 @@
   function portrait(id) {
     var key = 'p|' + id; if (imgCache[key]) return imgCache[key];
     var b; try { b = baseDef(id); } catch (e) { return ''; }
-    var B3 = window.Oath.B3; if (B3 && B3.canSnap && B3.canSnap()) { var sn = B3.snap(b.look, { w: 96, h: 96, mode: 'head', yellow: !!window.Oath.yellowSkin, bg: '#3a3428' }); if (sn) return (imgCache[key] = sn.toDataURL()); }
+    var B3 = window.Oath.B3; if (B3 && B3.canSnap && B3.canSnap()) { var sn = B3.snap(b.look, { w: 96, h: 96, mode: 'head', yellow: window.Oath.yellowSkin !== false, bg: '#3a3428' }); if (sn) return (imgCache[key] = sn.toDataURL()); }
     var im = window.Oath.canvas(b.look, 0, false), RS = window.Oath.RES || 1, mounted = im.width > 32 * RS, c = document.createElement('canvas'); c.width = c.height = 48; var gg = c.getContext('2d'); gg.imageSmoothingEnabled = false;
     gg.fillStyle = '#2a241c'; gg.fillRect(0, 0, 48, 48);
     gg.drawImage(im, (mounted ? 18 : 8) * RS, (mounted ? 0 : 9) * RS, 20 * RS, 20 * RS, 2, 2, 44, 44);
@@ -431,7 +431,7 @@
     if (!M) return '';
     var o = M.obj, tt = o.type === 'defend' ? '　（' + Math.min(M.turn, o.turns) + ' / ' + o.turns + ' 回合）' : '';
     return '<div id="slg-top"><b>' + esc(M.chName) + '</b>' + (M.turn ? '<span>第 ' + M.turn + ' 回合・' + (M.phase === 0 ? '我方' : '敵方') + '</span>' : '<span>出陣準備</span>') + '<span class="obj">🎯 ' + esc(o.txt) + tt + '</span></div>' +
-      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="cam">鏡頭：' + (window.Oath.camAuto === false ? '全景' : '自動') + '</button><button data-a="v3d">畫面：' + (window.Oath.view3d === false ? '2D' : '3D') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
+      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="cam">鏡頭：' + (window.Oath.camAuto === false ? '全景' : '自動') + '</button>' + (window.Oath.view3d === false ? '' : '<button data-a="vreset" title="拖曳旋轉、Ctrl＋拖曳平移、滾輪縮放">重設視角</button>') + '<button data-a="v3d">畫面：' + (window.Oath.view3d === false ? '2D' : '3D') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
   }
   var uiExtra = '', infoHtml = '';
   function render() { var u = $('slg-ui'); if (!u) return; u.innerHTML = hud() + '<div id="slg-info">' + infoHtml + '</div>' + uiExtra + talkHtml(); }
@@ -573,6 +573,7 @@
     if (M.st === 'move' && M.range.mv[p[0] + ',' + p[1]]) M.path = pathTo(M.range.mv, p[0], p[1]); else if (M.st === 'move') M.path = null;
   }
   function onMapClick(e) {
+    var S3c = window.Oath.S3; if (S3c && S3c.on() && S3c.consumeClick()) return;
     if (!M || M.busy || talkQ) { if (talkQ) nextTalk(); return; }
     var p = tileFromEvent(e), x = p[0], y = p[1], u = unitAt(x, y);
     if (M.phase !== 0) return;
@@ -730,7 +731,7 @@
     M.phase = 1; M.busy = true; clearSel(); render();
     M.units.forEach(function (u) { if (u.side === 1) { u.moved = false; if (u.hp > 0) u.mp = Math.min(u.g.mpMax, u.mp + (tile(u.x, u.y).heal ? 10 : 5)); } });
     await banner('第 ' + M.turn + ' 回合　敵方', '#d8a088');
-    await reinforce();
+    await reinforce(); await randomReinf();
     M.pthreat = playerThreat();
     var list = M.units.filter(function (u) { return u.side === 1 && u.hp > 0 && !u.moved; });
     var L = lord(); list.sort(function (a, b) { return man(a, L) - man(b, L); });
@@ -862,6 +863,35 @@
       floatTxt({ x: spot[0], y: spot[1] }, '增援', '#d8a088'); await sleep(350);
     }
   }
+  // 隨機增援：從第 4 回合起，每個敵方回合有機會在地圖邊緣（離我方遠的地方）冒出 1～2 名帝國兵
+  async function randomReinf() {
+    var C = CH[M.ch], cfg = Object.assign({ from: 4, chance: .25, max: 2 }, C.rreinf || {});
+    if (C.rreinf === false || M.turn < cfg.from) return;
+    M.flags.rr = M.flags.rr || 0; if (M.flags.rr >= cfg.max || Math.random() > cfg.chance) return;
+    var pool = cfg.units || C.enemies.filter(function (e) { return /^imp_/.test(e.id); }).map(function (e) { return e.id; });
+    if (!pool.length) return;
+    var lvs = C.enemies.filter(function (e) { return /^imp_/.test(e.id); }).map(function (e) { return e.lv || 1; }), lv = cfg.lv || Math.max(1, Math.round(lvs.reduce(function (a, b) { return a + b; }, 0) / lvs.length) - 1);
+    var mine = M.units.filter(function (u) { return u.side === 0 && u.hp > 0; }), spots = [];
+    for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
+      if (!(x <= 1 || y <= 1 || x >= MW - 2 || y >= MH - 2) || x < MW / 2) continue;
+      if (!isFinite(cost({ g: { type: 'gen' } }, x, y)) || unitAt(x, y)) continue;
+      var dmin = Math.min.apply(null, mine.map(function (u) { return Math.abs(u.x - x) + Math.abs(u.y - y); }));
+      if (dmin < 5) continue;
+      spots.push([x, y, Math.min(dmin, 9) + Math.random() * 6]);
+    }
+    if (!spots.length) return;
+    spots.sort(function (a, b) { return b[2] - a[2]; });
+    var n = M.turn >= 5 && Math.random() < .5 ? 2 : 1, base = spots[0], got = [];
+    spots.sort(function (a, b) { return Math.abs(a[0] - base[0]) + Math.abs(a[1] - base[1]) - Math.abs(b[0] - base[0]) - Math.abs(b[1] - base[1]); });
+    for (var i = 0; i < n && i < spots.length; i++) {
+      var nu = mkUnit({ id: pool[(Math.random() * pool.length) | 0], x: spots[i][0], y: spots[i][1], lv: lv }, 1);
+      nu.moved = true; M.units.push(nu); got.push(nu);
+    }
+    M.flags.rr++;
+    if (!SL.fast) await banner('敵軍增援！', '#b87a64');
+    got.forEach(function (u) { floatTxt(u, '增援', '#d8a088'); });
+    if (!SL.fast) await sleep(350);
+  }
   function distMap(u, goals) {
     var d = {}, q = [];
     goals.forEach(function (g0) { var k = g0[0] + ',' + g0[1]; d[k] = 0; q.push([g0[0], g0[1], 0]); });
@@ -916,6 +946,7 @@
     }
     if (a === 'deploy') { SV.roster.forEach(function (r) { var gg = baseDef(r.id); while (r.load.length < 2) r.load.push(gg.moves.filter(function (m) { return r.load.indexOf(m) < 0; })[0]); }); deploy(); return; }
     if (a === 'end') { if (M.phase === 0 && !M.busy) { clearSel(); setExtra(''); enemyPhase(); } return; }
+    if (a === 'vreset') { if (window.Oath.S3) window.Oath.S3.resetView(); if (window.Oath.D3) window.Oath.D3.resetUser(); return; }
     if (a === 'cam') { window.Oath.camAuto = window.Oath.camAuto === false; try { localStorage.setItem('oath-cam', window.Oath.camAuto ? '1' : '0'); } catch (e) { /* 無 */ } render(); return; }
     if (a === 'v3d') { window.Oath.view3d = window.Oath.view3d === false; try { localStorage.setItem('oath-3d', window.Oath.view3d ? '1' : '0'); } catch (e) { /* 存不下就算了 */ } render(); return; }
     if (a === 'anim') { SV.anim = !SV.anim; saveCampaign(); render(); return; }

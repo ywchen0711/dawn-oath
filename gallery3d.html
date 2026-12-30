@@ -19,7 +19,7 @@
 <body>
   <canvas id="cv"></canvas>
   <div id="bar"><h1>積木人偶畫廊</h1>
-    <button id="skin">皮膚：原膚色</button>
+    <button id="skin">皮膚：經典黃色</button>
     <button id="walk">動作：站立</button>
     <button id="view">檢視：全員</button>
     <button id="prev">◀</button><button id="next">▶</button>
@@ -30,7 +30,7 @@
   <script src="js/vendor/three.min.js"></script>
   <script src="js/cast.js?v=3"></script>
   <script src="js/units.js?v=4"></script>
-  <script src="js/brick3d.js?v=4"></script>
+  <script src="js/brick3d.js?v=5"></script>
   <script>
   (function () {
     var O = window.Oath, T = THREE, B = O.B3;
@@ -54,7 +54,7 @@
     // 角色
     var list = O.CAST.map(function (c) { return { id: c.id, name: c.name, look: c.look }; });
     O.UNITS.filter(function (u) { return u.side === 'enemy' && /^imp_/.test(u.id); }).slice(0, 6).forEach(function (u) { list.push({ id: u.id, name: u.name, look: u.look }); });
-    var figs = [], yellow = false, walk = 0, solo = -1;
+    var figs = [], yellow = true, walk = 0, solo = -1;
     function build() {
       figs.forEach(function (f) { S.remove(f.obj); });
       figs = list.map(function (c, i) {
@@ -100,7 +100,7 @@
     function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
     addEventListener('resize', resize); resize();
     var q = new URLSearchParams(location.search);
-    if (q.get('yellow')) { yellow = true; document.getElementById('skin').textContent = '皮膚：經典黃色'; }
+    if (q.get('natural')) { yellow = false; document.getElementById('skin').textContent = '皮膚：原膚色'; } if (q.get('yellow')) { yellow = true; document.getElementById('skin').textContent = '皮膚：經典黃色'; }
     if (q.get('walk')) walk = 1;
     if (q.get('th')) orbit.th = +q.get('th');
     build();

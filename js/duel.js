@@ -1506,7 +1506,7 @@
   }
 
   // ════════════════ 介面 ════════════════
-  function icon(x, flip) { var B3 = window.Oath && Oath.B3; if (x.look && B3 && B3.canSnap && B3.canSnap()) { var sn = B3.snap(x.look, { w: 112, h: 112, mode: 'body', yellow: !!Oath.yellowSkin, angle: flip ? -.45 : .45 }); if (sn) return sn.toDataURL(); } var im = x.look ? oimg(x.look, 0, !!flip) : S.spriteImg(spr(x), { a: x.col, b: '#c8a858' }, 0, !!flip); var c = document.createElement('canvas'); c.width = c.height = 56; var gg = c.getContext('2d'); gg.imageSmoothingEnabled = false; var s = 56 / Math.max(im.width, im.height); gg.drawImage(im, (56 - im.width * s) / 2, (56 - im.height * s) / 2, im.width * s, im.height * s); return c.toDataURL(); }
+  function icon(x, flip) { var B3 = window.Oath && Oath.B3; if (x.look && B3 && B3.canSnap && B3.canSnap()) { var sn = B3.snap(x.look, { w: 112, h: 112, mode: 'body', yellow: Oath.yellowSkin !== false, angle: flip ? -.45 : .45 }); if (sn) return sn.toDataURL(); } var im = x.look ? oimg(x.look, 0, !!flip) : S.spriteImg(spr(x), { a: x.col, b: '#c8a858' }, 0, !!flip); var c = document.createElement('canvas'); c.width = c.height = 56; var gg = c.getContext('2d'); gg.imageSmoothingEnabled = false; var s = 56 / Math.max(im.width, im.height); gg.drawImage(im, (56 - im.width * s) / 2, (56 - im.height * s) / 2, im.width * s, im.height * s); return c.toDataURL(); }
   var iconCache = {};
   function ic(id) { return iconCache[id] || (iconCache[id] = icon(GBY[id])); }
   function trChips(x) { var b = TRB[x.tb], t = TRS[x.ts]; return '<div class="dtr"><span class="tb" title="' + esc(b.d) + '">' + b.n + '</span><span class="ts" title="' + esc(t.d) + '">' + t.n + '</span></div>'; }

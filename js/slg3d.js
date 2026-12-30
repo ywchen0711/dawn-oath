@@ -59,7 +59,43 @@
     home = { x: 0, z: tz, d: dist, p: pitch }; pose = { x: 0, z: tz, d: dist, p: pitch };
   }
   var home = null, pose = null, hold = null;
-  function applyPose() { cam.position.set(pose.x, Math.sin(pose.p) * pose.d, pose.z + Math.cos(pose.p) * pose.d); cam.lookAt(pose.x, 0, pose.z); cam.updateMatrixWorld(); }
+  // 玩家自己調的視角：旋轉（yaw）、俯角、遠近、平移，疊在自動鏡頭上
+  var U = S3.user = { yaw: 0, dp: 0, zoom: 1, px: 0, pz: 0 };
+  S3.resetView = function () { U.yaw = 0; U.dp = 0; U.zoom = 1; U.px = 0; U.pz = 0; };
+  function applyPose() {
+    var p = Math.max(.35, Math.min(1.45, pose.p + U.dp)), d = pose.d * U.zoom, tx = pose.x + U.px, tz = pose.z + U.pz;
+    cam.position.set(tx + Math.sin(U.yaw) * Math.cos(p) * d, Math.sin(p) * d, tz + Math.cos(U.yaw) * Math.cos(p) * d); cam.lookAt(tx, 0, tz); cam.updateMatrixWorld();
+  }
+  // 滑鼠／觸控：左鍵拖曳旋轉，Ctrl＋拖曳或中鍵拖曳平移，滾輪或雙指縮放
+  var drag = null, dragged = 0, touches = {};
+  S3.consumeClick = function () { if (Date.now() - dragged < 250) return true; return false; };
+  function bind(el) {
+    if (el._s3bound) return; el._s3bound = true;
+    el.addEventListener('pointerdown', function (e) {
+      touches[e.pointerId] = [e.clientX, e.clientY];
+      if (e.button === 2) return;
+      drag = { x: e.clientX, y: e.clientY, pan: e.button === 1 || e.ctrlKey || e.shiftKey, moved: false, yaw: U.yaw, dp: U.dp, px: U.px, pz: U.pz };
+      if (e.button === 1) e.preventDefault();
+    });
+    window.addEventListener('pointermove', function (e) {
+      var ids = Object.keys(touches);
+      if (touches[e.pointerId] && ids.length === 2) { // 雙指縮放
+        var a = touches[ids[0]], b = touches[ids[1]], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); touches[e.pointerId] = [e.clientX, e.clientY];
+        a = touches[ids[0]]; b = touches[ids[1]]; var d1 = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0 > 0) U.zoom = Math.max(.35, Math.min(1.5, U.zoom * d0 / d1)); if (drag) drag.moved = true; return;
+      }
+      if (touches[e.pointerId]) touches[e.pointerId] = [e.clientX, e.clientY];
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 7) return;
+      drag.moved = true;
+      if (drag.pan) { var k = pose.d * U.zoom * .0016, c = Math.cos(U.yaw), sn = Math.sin(U.yaw); U.px = drag.px - (dx * c + dy * sn) * k; U.pz = drag.pz - (-dx * sn + dy * c) * k; }
+      else { U.yaw = drag.yaw - dx * .006; U.dp = Math.max(-.6, Math.min(.45, drag.dp + dy * .004)); }
+    });
+    function up(e) { delete touches[e.pointerId]; if (drag && drag.moved) dragged = Date.now(); drag = null; }
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', function (e) { if (!S3.on()) return; U.zoom = Math.max(.35, Math.min(1.5, U.zoom * (e.deltaY > 0 ? 1.1 : .9))); e.preventDefault(); }, { passive: false });
+    el.addEventListener('auxclick', function (e) { if (e.button === 1) e.preventDefault(); });
+  }
   // 自動鏡頭：選到角色就靠近，走路時跟著，敵方行動跟著敵人，閒著就回到全景
   function autoCam(M, dt) {
     var S = O.B3.TILE, goal = { x: home.x, z: home.z, d: home.d, p: home.p }, f = null, zoom = 1;
@@ -96,7 +132,7 @@
   // M：slg.js 的地圖狀態；C：章節設定
   S3.render = function (M, C, t, host, ref) {
     if (!ensure(host, ref)) return false;
-    cvs.style.display = '';
+    cvs.style.display = ''; bind(ref); ref.style.touchAction = 'none';
     var k = M.ch + '|' + M.map.join('');
     if (k !== key || !scene) { key = k; build(C, M.map, M.visited); }
     ovTex.needsUpdate = true;
@@ -106,7 +142,7 @@
       seen.add(u);
       var f = figs.get(u);
       if (!f) {
-        var obj = O.B3.figure(u.g.look, { yellow: !!O.yellowSkin }); obj.scale.setScalar(FS); obj.traverse(function (m) { m.renderOrder = 2; }); scene.add(obj);
+        var obj = O.B3.figure(u.g.look, { yellow: O.yellowSkin !== false }); obj.scale.setScalar(FS); obj.traverse(function (m) { m.renderOrder = 2; }); scene.add(obj);
         var ring = new T.Mesh(new T.CylinderGeometry(.85, .85, .05, 24), new T.MeshStandardMaterial({ color: u.side === 0 ? '#4a7ac0' : '#c0503a', transparent: true, opacity: .75 })); ring.renderOrder = 2; scene.add(ring);
         f = { obj: obj, ring: ring, lx: u.px, ly: u.py, rot: u.side === 0 ? Math.PI / 2 : -Math.PI / 2 }; figs.set(u, f);
       }

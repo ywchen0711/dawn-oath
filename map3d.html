@@ -18,7 +18,7 @@
   <canvas id="cv"></canvas>
   <div id="bar"><h1>積木地圖預覽</h1>
     <button data-ch="0">第一章　王都陷落</button><button data-ch="1">第二章　邊境之森</button>
-    <button id="skin">皮膚：原膚色</button>
+    <button id="skin">皮膚：經典黃色</button>
     <a href="gallery3d.html" style="color:#a49a84;margin-left:auto">← 人偶畫廊</a>
   </div>
   <div id="tip">拖曳旋轉・右鍵拖曳平移・滾輪縮放</div>
@@ -34,12 +34,12 @@
   <script src="js/props.js?v=1"></script>
   <script src="js/duel.js?v=4"></script>
   <script src="js/slg.js?v=5"></script>
-  <script src="js/brick3d.js?v=4"></script>
+  <script src="js/brick3d.js?v=5"></script>
   <script src="js/brick3d-map.js?v=2"></script>
   <script>
   (function () {
     var O = window.Oath, T = THREE, B = O.B3, CH = Sango.SLG.CH;
-    var q = new URLSearchParams(location.search), yellow = !!q.get('yellow');
+    var q = new URLSearchParams(location.search), yellow = !q.get('natural');
     var cv = document.getElementById('cv');
     var R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
     R.setPixelRatio(Math.min(2, devicePixelRatio)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;

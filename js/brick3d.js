@@ -199,6 +199,7 @@
   // opts: { yellow: true 用經典黃色皮膚 }
   B.figure = function (look, opts) {
     opts = opts || {};
+    if (opts.yellow === undefined) opts.yellow = O.yellowSkin !== false;
     var L = Object.assign({}, look); L._skin = opts.yellow && !L.fur && !L.scales ? YELLOW : (L.skin || '#e0bc98');
     var root = new T.Group(), body = new T.Group(); root.add(body);
     var main = L.main || '#5a6a7a', sub = L.sub || O.shade(main, .2), pants = L.pants || O.shade(main, -.3), boots = L.boots || '#4a3628';
@@ -293,6 +294,7 @@
   B.canSnap = function () { return !!snapRig(); };
   B.snap = function (look, opts) {
     opts = opts || {};
+    if (opts.yellow === undefined) opts.yellow = O.yellowSkin !== false;
     var w = opts.w || 96, h = opts.h || 96, mode = opts.mode || 'head', key = JSON.stringify([look, w, h, mode, !!opts.yellow, opts.bg || '', opts.angle || 0]);
     if (snapCache[key]) return snapCache[key];
     if (!snapRig()) return null;

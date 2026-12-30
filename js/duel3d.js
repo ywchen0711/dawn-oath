@@ -23,8 +23,32 @@
     } catch (e) { failed = true; if (cvs && cvs.parentNode) cvs.parentNode.removeChild(cvs); return false; }
   }
   // 自動鏡頭：跟著戰況推近、平移；有人放招時再往他靠一點
-  var view = { z: 1, cx: 16, cy: 9 };
-  D.view = function () { return D.on() && R && cvs && cvs.style.display !== 'none' ? view : null; };
+  var view = { z: 1, cx: 16, cy: 9 }, eff = { z: 1, cx: 16, cy: 9 }, U = { zoom: 1, px: 0, py: 0 };
+  D.view = function () { return D.on() && R && cvs && cvs.style.display !== 'none' ? eff : null; };
+  D.resetUser = function () { U.zoom = 1; U.px = 0; U.py = 0; };
+  // 玩家自己縮放（滾輪／雙指）、拖曳平移、雙擊重設
+  function bind(el) {
+    if (el._d3bound) return; el._d3bound = true; el.style.touchAction = 'none';
+    var drag = null, pts = {};
+    el.addEventListener('pointerdown', function (e) { pts[e.pointerId] = [e.clientX, e.clientY]; drag = { x: e.clientX, y: e.clientY, px: U.px, py: U.py }; });
+    window.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      var ids = Object.keys(pts);
+      if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); pts[e.pointerId] = [e.clientX, e.clientY]; a = pts[ids[0]]; b = pts[ids[1]]; var d1 = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0 > 0) U.zoom = Math.max(.6, Math.min(2.2, U.zoom * d1 / d0)); return; }
+      pts[e.pointerId] = [e.clientX, e.clientY];
+      if (!drag) return; var r = el.getBoundingClientRect(), k = 32 / r.width / eff.z;
+      U.px = drag.px - (e.clientX - drag.x) * k; U.py = drag.py - (e.clientY - drag.y) * k;
+    });
+    function up(e) { delete pts[e.pointerId]; drag = null; }
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', function (e) { U.zoom = Math.max(.6, Math.min(2.2, U.zoom * (e.deltaY > 0 ? .9 : 1.1))); e.preventDefault(); }, { passive: false });
+    el.addEventListener('dblclick', function () { D.resetUser(); });
+  }
+  function effView() {
+    var z = Math.max(1, Math.min(2.6, view.z * U.zoom)), cx = view.cx + U.px, cy = view.cy + U.py;
+    cx = Math.max(16 / z, Math.min(32 - 16 / z, cx)); cy = Math.max(9 / z, Math.min(18 - 9 / z, cy));
+    eff.z = z; eff.cx = cx; eff.cy = cy;
+  }
   function autoCam(Q, dt) {
     var al = Q.units.filter(function (u) { return u.hp > 0; });
     if (!al.length) return;
@@ -113,14 +137,14 @@
     var k = opt.terr + '|' + !!opt.night;
     if (k !== key || !scene) { key = k; buildField(opt.terr, opt.night, opt.TERR); }
     if (!figs.size) D.resetView();
-    autoCam(Q, Math.min(.05, opt.rdt || .016));
+    autoCam(Q, Math.min(.05, opt.rdt || .016)); effView(); bind(opt.ref);
     var t = opt.t, seen = new Set();
     Q.units.forEach(function (u) {
       if (!u.g || !u.g.look) return;
       seen.add(u);
       var f = figs.get(u);
       if (!f) {
-        var obj = O.B3.figure(u.g.look, { yellow: !!O.yellowSkin }); obj.scale.setScalar(FS); scene.add(obj);
+        var obj = O.B3.figure(u.g.look, { yellow: O.yellowSkin !== false }); obj.scale.setScalar(FS); scene.add(obj);
         var ring = new T.Mesh(new T.CylinderGeometry(1.0, 1.0, .05, 24), O.B3.trans(u.side === 0 ? '#4a7ac0' : '#c0503a', .55)); scene.add(ring);
         f = { obj: obj, ring: ring, parts: null }; figs.set(u, f);
       }
@@ -145,7 +169,7 @@
     if (fireTick) fireTick(t); if (smokeTick) smokeTick(t);
     var sh = opt.shake || 0, sx = sh > .2 ? (Math.random() - .5) * sh / 15 : 0, sy = sh > .2 ? (Math.random() - .5) * sh / 20 : 0;
     // 視窗：畫面座標 x 對到 field x，畫面往下對到 field y
-    cam.left = view.cx - 16 - 16 / view.z + sx; cam.right = view.cx - 16 + 16 / view.z + sx; cam.top = -(view.cy - 9) + 9 / view.z + sy; cam.bottom = -(view.cy - 9) - 9 / view.z + sy; cam.updateProjectionMatrix();
+    cam.left = eff.cx - 16 - 16 / eff.z + sx; cam.right = eff.cx - 16 + 16 / eff.z + sx; cam.top = -(eff.cy - 9) + 9 / eff.z + sy; cam.bottom = -(eff.cy - 9) - 9 / eff.z + sy; cam.updateProjectionMatrix();
     cam.position.set(0, 100 * SA, 100 * CA); cam.lookAt(0, 0, 0);
     R.render(scene, cam);
     return true;

@@ -22,7 +22,7 @@
     var ids = ['valen', 'rowan', 'graham', 'tia', 'mire', 'sila', 'liun'], figs = [];
     ids.forEach(function (id, i) {
       var c = (O.CAST || []).filter(function (q) { return q.id === id; })[0]; if (!c) return;
-      var f = O.B3.figure(c.look, { yellow: !!O.yellowSkin }), p = m.toWorld(4 + i, i === 3 ? 5 : 4);
+      var f = O.B3.figure(c.look, { yellow: O.yellowSkin !== false }), p = m.toWorld(4 + i, i === 3 ? 5 : 4);
       p.x += (i - 3) * .15; f.position.copy(p); f.scale.setScalar(.75); f.rotation.y = (3 - i) * .08; S.add(f); figs.push(f);
     });
     var cam = new T.PerspectiveCamera(34, 1, .5, 200);
