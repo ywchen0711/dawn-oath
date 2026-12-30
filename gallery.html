@@ -27,7 +27,9 @@
     .spr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .spr canvas { image-rendering: pixelated; background: #5e6e44; border: 2px solid #000; }
     .spr .row { display: flex; gap: 4px; }
-    .spr .row canvas { background: #3a3228; }
+    .spr .row canvas { background: #3a3228; height: 96px; width: auto; max-width: 90px; object-fit: contain; }
+    .spr canvas.big { height: 220px; width: auto; max-width: 200px; object-fit: contain; }
+    .info { flex: 1; min-width: 0; }
     .info { font-size: 14px; line-height: 1.6; }
     .info h3 { margin: 0; color: var(--gold); font-size: 19px; }
     .info h3 small { color: var(--muted); font-size: 12px; font-weight: normal; margin-left: 6px; }
@@ -78,7 +80,7 @@
             '<div class="tags"><span class="r">' + RN[c.race] + '</span><span class="c">' + esc(c.cls) + '</span>' + (c.promo ? '<span>轉職：' + esc(c.promo) + '</span>' : '') + '<span>' + esc(c.age) + (typeof c.age === 'number' ? ' 歲' : '') + '</span>' + (side === 'enemy' ? '<span class="e">敵方</span>' : '') + '</div>' +
             '<p>' + esc(c.bio) + '</p><p class="pers">個性：' + esc(c.personality) + '</p><div class="pal">' + cols + '</div></div>';
           var spr = card.querySelector('.spr');
-          var big = scaled(O.canvas(L, 0, false), 6); spr.appendChild(big);
+          var big = scaled(O.canvas(L, 0, false), 6); big.className = 'big'; spr.appendChild(big);
           var f0 = O.canvas(L, 0, false), f1 = O.canvas(L, 1, false), t = 0;
           setInterval(function () { t ^= 1; var g = big.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, big.width, big.height); g.drawImage(t ? f1 : f0, 0, 0, big.width, big.height); }, 420);
           var row = document.createElement('div'); row.className = 'row'; row.appendChild(scaled(f1, 3)); row.appendChild(scaled(O.canvas(L, 0, true), 3)); spr.appendChild(row);
