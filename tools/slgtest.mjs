@@ -15,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
 const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
 const ev = (f, ...a) => page.evaluate(f, ...a);
-await page.goto('http://local.test/index.html'); await wait(800);
+await page.goto('http://local.test/index.html'); await wait(800); await page.evaluate(() => { Oath.view3d = false; });
 await ev(() => localStorage.removeItem('oath-slg'));
 ok(await ev(() => !!document.getElementById('btn-slg')), 'title has 開始戰役 button');
 await page.click('#btn-slg'); await wait(300);

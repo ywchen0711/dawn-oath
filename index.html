@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>晨曦誓約</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
   <style>
     #title { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; background: radial-gradient(ellipse at 50% 40%, #232a3a 0%, #14121a 75%); }
     #title h1 { font-family: "Noto Serif TC", serif; font-size: 50px; letter-spacing: 10px; margin: 0; color: var(--gold); text-shadow: 3px 3px 0 #000; }
@@ -38,8 +38,14 @@
   <script src="js/units.js?v=4"></script>
   <script src="js/growth.js?v=2"></script>
   <script src="js/props.js?v=1"></script>
-  <script src="js/duel.js?v=4"></script>
-  <script src="js/slg.js?v=5"></script>
+  <script src="js/duel.js?v=5"></script>
+  <script src="js/vendor/three.min.js"></script>
+  <script>window.Oath = window.Oath || {}; try { if (localStorage.getItem('oath-3d') === '0') window.Oath.view3d = false; } catch (e) { /* 無 */ }</script>
+  <script src="js/brick3d.js?v=3"></script>
+  <script src="js/brick3d-map.js?v=2"></script>
+  <script src="js/duel3d.js?v=1"></script>
+  <script src="js/slg3d.js?v=1"></script>
+  <script src="js/slg.js?v=6"></script>
   <script>
     (function () {
       var S = window.Sango, O = window.Oath;

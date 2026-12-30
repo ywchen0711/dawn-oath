@@ -359,13 +359,36 @@
   }
   function draw(now) {
     if (!M || !base) return;
-    var t = now / 1000;
+    var t = now / 1000, S3 = window.Oath.S3;
+    if (S3 && S3.on()) {
+      var main = g; g = S3.overlay().getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 960, 520);
+      marks(t); cursorMark(t);
+      g = main;
+      if (S3.render(M, CH[M.ch], t, $('slg-wrap'), cv)) { draw3dTop(now, t, S3); return; }
+    } else if (S3) S3.hide();
     g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, 960, 520);
     g.drawImage(base, 0, 0, 960, 520);
     drawFires(t); SMOKES.forEach(function (p, i) { window.Oath.drawSmoke(g, p[0], p[1], t, i * .37); });
-    // 走過的村莊變暗
-    // 範圍
+    marks(t);
+    drawUnits2d(t);
+    cursorMark(t);
+    drawFloats(function (f) { return [f.x * TW + TW / 2, f.y * TW]; });
+    drawBanner(now);
+  }
+  // 3D 模式：2D 畫布只畫血條、將字、浮字、橫幅
+  function draw3dTop(now, t, S3) {
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 960, 520);
+    M.units.forEach(function (u) {
+      if (u.hp <= 0) return;
+      var p = S3.project(u.px + .5 - .5, u.py + .42), X = p[0], Y = p[1];
+      g.fillStyle = 'rgba(16,12,8,.85)'; g.fillRect(X - 15, Y + 1, 30, 4); g.fillStyle = u.side === 0 ? '#7a9ab8' : '#b87a64'; g.fillRect(X - 14, Y + 2, 28 * u.hp / u.max, 2);
+      if (u.boss) { var q = S3.unitTop(u); g.fillStyle = '#2a2018'; g.fillRect(q[0] + 6, q[1] - 6, 12, 12); g.fillStyle = '#d8b060'; g.font = 'bold 10px "Noto Serif TC", serif'; g.textAlign = 'center'; g.fillText('將', q[0] + 12, q[1] + 4); }
+    });
+    drawFloats(function (f) { var q = S3.project(f.x, f.y, null); return [q[0], q[1] - 40]; });
+    drawBanner(now);
+  }
+  function marks(t) {
     function hl(k, col) { var p = k.split(','); g.fillStyle = col; g.fillRect(p[0] * TW + 1, p[1] * TW + 1, TW - 2, TW - 2); }
     if (M.threat) { Object.keys(M.threat.atk).forEach(function (k) { hl(k, 'rgba(180,90,70,.28)'); }); Object.keys(M.threat.mv).forEach(function (k) { if (k[0] !== '_') hl(k, 'rgba(170,110,80,.3)'); }); }
     if (M.range) { Object.keys(M.range.atk).forEach(function (k) { hl(k, 'rgba(190,90,70,.32)'); }); Object.keys(M.range.mv).forEach(function (k) { if (k[0] !== '_') hl(k, 'rgba(90,130,190,.38)'); }); }
@@ -375,7 +398,8 @@
     if (M.obj && M.obj.gate) { g.strokeStyle = 'rgba(200,170,100,' + (.5 + .3 * Math.sin(t * 4)) + ')'; g.lineWidth = 2; g.strokeRect(M.obj.gate[0] * TW + 3, M.obj.gate[1] * TW + 3, TW - 6, TW - 6); }
     // 路徑
     if (M.path && M.path.length > 1) { g.strokeStyle = 'rgba(220,200,150,.8)'; g.lineWidth = 4; g.beginPath(); M.path.forEach(function (p, i) { var X = p[0] * TW + TW / 2, Y = p[1] * TW + TW / 2; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.stroke(); }
-    // 單位
+  }
+  function drawUnits2d(t) {
     M.units.filter(function (u) { return u.hp > 0; }).sort(function (a, b) { return a.py - b.py; }).forEach(function (u) {
       var X = u.px * TW + TW / 2, Y = u.py * TW + TW - 3, walking = u.walking;
       g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y - 2, 14, 4, 0, 0, 6.283); g.fill();
@@ -387,10 +411,14 @@
       g.fillStyle = 'rgba(16,12,8,.85)'; g.fillRect(X - 15, Y + 1, 30, 4); g.fillStyle = u.side === 0 ? '#7a9ab8' : '#b87a64'; g.fillRect(X - 14, Y + 2, 28 * u.hp / u.max, 2);
       if (u.boss) { g.fillStyle = '#2a2018'; g.fillRect(X + 8, Y - 34, 12, 12); g.fillStyle = '#d8b060'; g.font = 'bold 10px "Noto Serif TC", serif'; g.textAlign = 'center'; g.fillText('將', X + 14, Y - 24); }
     });
+  }
+  function cursorMark(t) {
     if (M.cursor) { var cx = M.cursor[0] * TW, cy = M.cursor[1] * TW, a = 3 + Math.sin(t * 6) * 2; g.strokeStyle = '#e0c880'; g.lineWidth = 2; [[0, 0, 1, 1], [1, 0, -1, 1], [0, 1, 1, -1], [1, 1, -1, -1]].forEach(function (c) { var x0 = cx + c[0] * TW - c[2] * a * -1, y0 = cy + c[1] * TW - c[3] * a * -1; g.beginPath(); g.moveTo(x0, y0 + c[3] * 8); g.lineTo(x0, y0); g.lineTo(x0 + c[2] * 8, y0); g.stroke(); }); }
-    // 浮字
-    M.floats = M.floats.filter(function (f) { f.t += 1 / 60; if (f.t > 1.4) return false; g.globalAlpha = Math.min(1, 2.8 - f.t * 2); g.font = 'bold 15px "Noto Serif TC", serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(16,12,8,.9)'; g.fillText(f.txt, f.x * TW + TW / 2 + 1, f.y * TW - f.t * 20 + 1); g.fillStyle = f.col; g.fillText(f.txt, f.x * TW + TW / 2, f.y * TW - f.t * 20); g.globalAlpha = 1; return true; });
-    // 回合橫幅
+  }
+  function drawFloats(pos) {
+    M.floats = M.floats.filter(function (f) { f.t += 1 / 60; if (f.t > 1.4) return false; var q = pos(f); g.globalAlpha = Math.min(1, 2.8 - f.t * 2); g.font = 'bold 15px "Noto Serif TC", serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(16,12,8,.9)'; g.fillText(f.txt, q[0] + 1, q[1] - f.t * 20 + 1); g.fillStyle = f.col; g.fillText(f.txt, q[0], q[1] - f.t * 20); g.globalAlpha = 1; return true; });
+  }
+  function drawBanner(now) {
     if (M.banner) { var bk = (now - M.banner.at) / 1000; if (bk > 1.3) M.banner = null; else { var al = Math.min(1, bk * 5, (1.3 - bk) * 4); g.globalAlpha = al; g.fillStyle = 'rgba(16,12,8,.78)'; g.fillRect(0, 220, 960, 70); g.fillStyle = M.banner.col; g.fillRect(0, 220, 960, 2); g.fillRect(0, 288, 960, 2); g.font = 'bold 32px "Noto Serif TC", serif'; g.textAlign = 'center'; g.fillStyle = '#e8dcb8'; g.fillText(M.banner.txt, 480 + (1 - Math.min(1, bk * 4)) * -200, 266); g.globalAlpha = 1; } }
   }
   function loop(now) { if (!SL.isOpen) { SL.raf = 0; return; } draw(now); SL.raf = requestAnimationFrame(loop); }
@@ -402,7 +430,7 @@
     if (!M) return '';
     var o = M.obj, tt = o.type === 'defend' ? '　（' + Math.min(M.turn, o.turns) + ' / ' + o.turns + ' 回合）' : '';
     return '<div id="slg-top"><b>' + esc(M.chName) + '</b>' + (M.turn ? '<span>第 ' + M.turn + ' 回合・' + (M.phase === 0 ? '我方' : '敵方') + '</span>' : '<span>出陣準備</span>') + '<span class="obj">🎯 ' + esc(o.txt) + tt + '</span></div>' +
-      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
+      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="v3d">畫面：' + (window.Oath.view3d === false ? '2D' : '3D') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
   }
   var uiExtra = '', infoHtml = '';
   function render() { var u = $('slg-ui'); if (!u) return; u.innerHTML = hud() + '<div id="slg-info">' + infoHtml + '</div>' + uiExtra + talkHtml(); }
@@ -534,7 +562,7 @@
     Object.keys(r).forEach(function (k) { if (k[0] === '_') return; var p = k.split(','), rg = RANGE[u.g.type]; for (var dx = -rg[1]; dx <= rg[1]; dx++) for (var dy = -rg[1]; dy <= rg[1]; dy++) { var d = Math.abs(dx) + Math.abs(dy); if (d < rg[0] || d > rg[1]) continue; var kk = (+p[0] + dx) + ',' + (+p[1] + dy); if (!r[kk]) atk[kk] = 1; } });
     return { mv: r, atk: atk };
   }
-  function tileFromEvent(e) { var rc = cv.getBoundingClientRect(); return [Math.floor((e.clientX - rc.left) / rc.width * MW), Math.floor((e.clientY - rc.top) / rc.height * MH)]; }
+  function tileFromEvent(e) { var rc = cv.getBoundingClientRect(), S3 = window.Oath.S3; if (S3 && S3.on() && S3.project) { var pk = S3.pick(e.clientX, e.clientY, rc); if (pk) return pk; } return [Math.floor((e.clientX - rc.left) / rc.width * MW), Math.floor((e.clientY - rc.top) / rc.height * MH)]; }
   function onMapMove(e) {
     if (!M) return;
     var p = tileFromEvent(e); M.cursor = p;
@@ -886,6 +914,7 @@
     }
     if (a === 'deploy') { SV.roster.forEach(function (r) { var gg = baseDef(r.id); while (r.load.length < 2) r.load.push(gg.moves.filter(function (m) { return r.load.indexOf(m) < 0; })[0]); }); deploy(); return; }
     if (a === 'end') { if (M.phase === 0 && !M.busy) { clearSel(); setExtra(''); enemyPhase(); } return; }
+    if (a === 'v3d') { window.Oath.view3d = window.Oath.view3d === false; try { localStorage.setItem('oath-3d', window.Oath.view3d ? '1' : '0'); } catch (e) { /* 存不下就算了 */ } render(); return; }
     if (a === 'anim') { SV.anim = !SV.anim; saveCampaign(); render(); return; }
     if (a === 'spd') { SV.speed = SV.speed === 1 ? 2 : SV.speed === 2 ? 4 : 1; saveCampaign(); render(); return; }
     if (a === 'menu') { if (M && M.busy) return; setExtra('<div class="spanel smenu"><h3>選單</h3><div class="dbtns col"><button data-a="close">繼續作戰</button><button data-a="retry">重新開始本章</button><button data-a="quit">中斷存檔，回主選單</button></div></div>'); return; }

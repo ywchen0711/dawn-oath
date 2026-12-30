@@ -1,0 +1,106 @@
+// 《晨曦誓約》戰棋地圖的 3D 積木畫面。slg.js 的 2D 畫布疊在上面，只畫血條、浮字、橫幅；
+// 移動範圍、路徑、游標畫在一張貼在地面上的透明貼圖（overlay）。
+(function () {
+  'use strict';
+  var O = window.Oath = window.Oath || {}, T = window.THREE;
+  var S3 = O.S3 = {};
+  var R = null, cvs, cam, scene, key = '', map = null, failed = false, ticks = [], figs = new Map(), ovTex = null, ovCv = null, plane = null, MW = 24, MH = 13;
+  var FS = .7;
+  S3.on = function () { return !failed && O.view3d !== false && !!T && !!O.B3; };
+  S3.overlay = function () {
+    if (!ovCv) { ovCv = document.createElement('canvas'); ovCv.width = 960; ovCv.height = 520; }
+    return ovCv;
+  };
+  function ensure(host, ref) {
+    if (R) { if (cvs.parentNode !== host) host.insertBefore(cvs, ref); return true; }
+    try {
+      cvs = document.createElement('canvas'); cvs.id = 'slg-3d'; host.insertBefore(cvs, ref);
+      R = new T.WebGLRenderer({ canvas: cvs, antialias: true });
+      R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(960, 520, false);
+      R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping;
+      cam = new T.PerspectiveCamera(30, 960 / 520, 1, 400);
+      return true;
+    } catch (e) { failed = true; if (cvs && cvs.parentNode) cvs.parentNode.removeChild(cvs); return false; }
+  }
+  S3.hide = function () { if (cvs) cvs.style.display = 'none'; };
+  function build(C, rows, visited) {
+    var B = O.B3, night = !!C.night;
+    scene = new T.Scene(); ticks = []; figs = new Map();
+    MH = rows.length; MW = rows[0].length;
+    scene.background = new T.Color(night ? '#1e2636' : '#7a8a96');
+    R.toneMappingExposure = night ? 1.35 : 1.25;
+    scene.add(new T.HemisphereLight(night ? '#6a7aa8' : '#fff4e0', night ? '#2a2a34' : '#4a4436', night ? 1.9 : 1.3));
+    var sun = new T.DirectionalLight(night ? '#8a9ad0' : '#fff0d8', night ? 1.5 : 2.3); sun.position.set(-20, 40, 26); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    var fill = new T.DirectionalLight(night ? '#c8b8a8' : '#ffffff', night ? .9 : .35); fill.position.set(0, 20, 60); scene.add(fill);
+    var sc = sun.shadow.camera; sc.left = -36; sc.right = 36; sc.top = 24; sc.bottom = -24; sc.far = 120; sun.shadow.bias = -.0004; scene.add(sun);
+    map = B.buildMap(rows, { night: night, burn: !!C.burn, visits: C.visit, seed: 11 + (C.name || '').length });
+    map.group.traverse(function (m) { m.renderOrder = 0; });
+    scene.add(map.group);
+    ticks.push(B.makeFires(scene, map.fires, night ? 8 : 6));
+    ticks.push(B.makeSmoke(scene, map.smokes));
+    map.lamps.forEach(function (p) { var L = new T.PointLight('#f0b860', 4, 6, 1.8); L.position.copy(p); scene.add(L); });
+    // 地面上的標示貼圖
+    ovTex = new T.CanvasTexture(S3.overlay()); ovTex.colorSpace = T.SRGBColorSpace || ovTex.colorSpace;
+    var S = B.TILE, mat = new T.MeshBasicMaterial({ map: ovTex, transparent: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, toneMapped: false });
+    plane = new T.Mesh(new T.PlaneGeometry(MW * S, MH * S), mat); plane.rotation.x = -Math.PI / 2; plane.position.y = B.PLATE + .2; plane.renderOrder = 1; scene.add(plane);
+    fit();
+  }
+  // 鏡頭：從南方斜俯視，自動拉到剛好放得下整張地圖
+  function fit() {
+    var S = O.B3.TILE, hw = MW * S / 2, hd = MH * S / 2, pitch = 1.0, dist = 60, tz = 0;
+    for (var it = 0; it < 30; it++) {
+      cam.position.set(0, Math.sin(pitch) * dist, tz + Math.cos(pitch) * dist); cam.lookAt(0, 0, tz); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+      var xs = [], ys = [];
+      [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]].forEach(function (c) { var v = new T.Vector3(c[0], c[1] === -hd ? 1.5 : 0, c[1]).project(cam); xs.push(v.x); ys.push(v.y); });
+      var mx = Math.max(Math.max.apply(null, xs.map(Math.abs)), (Math.max.apply(null, ys) - Math.min.apply(null, ys)) / 2);
+      var cy = (Math.max.apply(null, ys) + Math.min.apply(null, ys)) / 2;
+      dist *= Math.pow(mx / .97, .7); tz -= cy * hd * .5;
+    }
+  }
+  // 地圖格座標（可帶小數）→ 世界座標
+  function world(x, y, h) { var S = O.B3.TILE; return new T.Vector3((x - MW / 2 + .5) * S, h, (y - MH / 2 + .5) * S); }
+  function tileH(x, y) { var a = map.toWorld(Math.round(x), Math.round(y)); return a.y; }
+  // 投影到 2D 畫布的邏輯座標（960×520）
+  S3.project = function (x, y, h) { if (!cam) return [0, 0]; var v = world(x, y, h == null ? tileH(x, y) : h).project(cam); return [(v.x + 1) / 2 * 960, (1 - v.y) / 2 * 520]; };
+  S3.unitTop = function (u) { return S3.project(u.px, u.py, tileH(u.px, u.py) + (u.g.look && u.g.look.mount ? 3.4 : 2.9)); };
+  // 滑鼠 → 格子
+  S3.pick = function (cx, cy, rc) {
+    if (!cam || !map) return null;
+    var p = new T.Vector2((cx - rc.left) / rc.width * 2 - 1, -((cy - rc.top) / rc.height) * 2 + 1), rc2 = new T.Raycaster(); rc2.setFromCamera(p, cam);
+    var hit = new T.Vector3(); if (!rc2.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -(O.B3.PLATE + .2)), hit)) return null;
+    var S = O.B3.TILE; return [Math.floor(hit.x / S + MW / 2), Math.floor(hit.z / S + MH / 2)];
+  };
+  // M：slg.js 的地圖狀態；C：章節設定
+  S3.render = function (M, C, t, host, ref) {
+    if (!ensure(host, ref)) return false;
+    cvs.style.display = '';
+    var k = M.ch + '|' + M.map.join('');
+    if (k !== key || !scene) { key = k; build(C, M.map, M.visited); }
+    ovTex.needsUpdate = true;
+    var seen = new Set();
+    M.units.forEach(function (u) {
+      if (u.hp <= 0) return;
+      seen.add(u);
+      var f = figs.get(u);
+      if (!f) {
+        var obj = O.B3.figure(u.g.look, { yellow: !!O.yellowSkin }); obj.scale.setScalar(FS); obj.traverse(function (m) { m.renderOrder = 2; }); scene.add(obj);
+        var ring = new T.Mesh(new T.CylinderGeometry(.85, .85, .05, 24), new T.MeshStandardMaterial({ color: u.side === 0 ? '#4a7ac0' : '#c0503a', transparent: true, opacity: .75 })); ring.renderOrder = 2; scene.add(ring);
+        f = { obj: obj, ring: ring, lx: u.px, ly: u.py, rot: u.side === 0 ? Math.PI / 2 : -Math.PI / 2 }; figs.set(u, f);
+      }
+      var h = Math.max(tileH(Math.floor(u.px), Math.floor(u.py)), tileH(Math.ceil(u.px), Math.ceil(u.py)));
+      var fr = Math.abs(u.px - Math.round(u.px)) + Math.abs(u.py - Math.round(u.py)), hop = u.walking ? Math.sin(fr * Math.PI) * .9 : 0;
+      var p = world(u.px, u.py, h + hop);
+      var dx = u.px - f.lx, dy = u.py - f.ly; if (Math.abs(dx) + Math.abs(dy) > .001) f.rot = Math.atan2(dx, dy); f.lx = u.px; f.ly = u.py;
+      f.obj.position.copy(p); var dr = ((f.rot - f.obj.rotation.y) % 6.2832 + 9.4248) % 6.2832 - 3.1416; f.obj.rotation.y += dr * .35;
+      f.ring.position.set(p.x, h + .02, p.z);
+      var done = u.moved && u.side === M.phase;
+      f.ring.material.color.set(done ? '#6a6a66' : u.side === 0 ? '#4a7ac0' : '#c0503a');
+      O.B3.animate(f.obj, done ? 0 : t + f.obj.userData.t, u.walking ? 1 : 0);
+      if (done) f.obj.userData.head.rotation.y = 0;
+    });
+    figs.forEach(function (f, u) { if (!seen.has(u)) { scene.remove(f.obj); scene.remove(f.ring); figs.delete(u); } });
+    ticks.forEach(function (fn) { fn(t); });
+    R.render(scene, cam);
+    return true;
+  };
+})();

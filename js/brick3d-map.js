@@ -4,7 +4,7 @@
   'use strict';
   var O = window.Oath = window.Oath || {}, T = window.THREE, B = O.B3;
   var S = 2.4, P = .32, SD = .8; // 格寬、底板厚、凸點間距
-  B.TILE = S; B.PLATE = P;
+  B.TILE = S; B.PLATE = P; B.Builder = function () { return new Builder(); };
   // ─── 零件累積器 ───
   var GEO = null;
   function geos() {

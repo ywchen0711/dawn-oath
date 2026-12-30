@@ -14,6 +14,7 @@ await page.goto('http://local.test/index.html'); await wait(600);
 await page.evaluate(async ch => { localStorage.clear(); const SL = Sango.SLG; SL.fast = true; SL.open(); SL.newGame('casual'); await SL.startChapter(ch); SL.deploy(); SL.fast = false; }, +process.argv[3]);
 await wait(1500);
 if (process.argv[4]) { const [x, y] = process.argv[4].split(',').map(Number); const box = await (await page.$('#slg-cv')).boundingBox(); await page.mouse.move(box.x + (x + .5) * box.width / 24, box.y + (y + .5) * box.height / 13); await wait(400); }
+if (process.env.DBG) console.log(await page.evaluate(process.env.DBG));
 await page.screenshot({ path: process.argv[2] });
 console.log(errs.length ? 'ERR ' + errs.join(' | ') : 'ok');
 await b.close();

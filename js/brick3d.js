@@ -260,7 +260,7 @@
     if (L.beard && L.longBeard) head.add(box(.6, .5, .2, mat(L.beard), 0, -.55, .35));
     hairPieces(head, L, L._skin); raceParts(head, L);
     // 縮放：所有部位以腳底為原點
-    root.userData = { body: body, legs: legs, arms: arms, head: head, mount: mount, wings: bw || (mount && mount.wings) || [], t: Math.random() * 10 };
+    root.userData = { body: body, legs: legs, arms: arms, head: head, mount: mount, wings: bw || (mount && mount.wings) || [], t: Math.random() * 10, arm0: arms[0].rotation.x };
     return root;
   };
   // 動畫：walk = 0（站著）～1（走路）

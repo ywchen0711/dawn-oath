@@ -1383,8 +1383,10 @@
   function draw(dt) {
     if (!field || fieldKey !== (Q.terrs[Q.round] || 'plain') + !!(Q.skirm && Q.skirm.opt && Q.skirm.opt.night)) buildField();
     g.save();
+    var R3 = window.Oath && Oath.D3 && Oath.D3.on() && Oath.D3.render(Q, { terr: Q.terrs[Q.round] || 'plain', night: !!(Q.skirm && Q.skirm.opt && Q.skirm.opt.night), TERR: TERR, shake: Q.shake, t: Q.t + (Q.tt = (Q.tt || 0) + dt), host: $('duel'), ref: cv });
+    if (!R3 && window.Oath && Oath.D3) Oath.D3.hide();
     if (Q.shake > .2) g.translate(rnd(-1, 1) * Q.shake, rnd(-1, 1) * Q.shake * .7);
-    g.drawImage(field, 0, 0);
+    if (R3) g.clearRect(-20, -20, W + 40, Hh + 40); else g.drawImage(field, 0, 0);
     if (Q.dim > 0) { g.fillStyle = 'rgba(12,10,8,' + Math.min(.45, Q.dim) + ')'; g.fillRect(-20, -20, W + 40, Hh + 40); Q.dim -= dt * .9; }
     layer(function () { drawVfx(dt, true); }, .6);
     var us = Q.units.slice().sort(function (a, b) { return (a.hp > 0) - (b.hp > 0) || a.y - b.y; });
@@ -1395,6 +1397,10 @@
       if (u.hp > 0) facsTo(u.y);
       var sx = px(u.x), sy = px(u.y), sc = 3;
       if (u.img && u.img[0] && u.img[0].sc) sc = u.img[0].sc;
+      if (R3) {
+        if (u.hp > 0) { var h3 = Oath.D3.figH(u); drawBars(u, sx, sy - h3 - 4); }
+        return;
+      }
       // 影子
       g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(sx, sy, 15, 5, 0, 0, Math.PI * 2); g.fill();
       if (u.side === 0) { g.strokeStyle = 'rgba(120,150,190,.6)'; } else g.strokeStyle = 'rgba(190,110,90,.6)';
@@ -1409,9 +1415,11 @@
       if (stA(u, 'stun') && u.hp > 0) g.rotate(Math.sin(Q.t * 20) * .06);
       g.drawImage(img, -w / 2, -h * (img.foot || 1), w, h);
       g.restore();
-      if (u.hp > 0) {
-        // 兵力條、名字、狀態
-        var bw = 34, by = sy - h * (img.foot || 1) - 8;
+      if (u.hp > 0) drawBars(u, sx, sy - h * (img.foot || 1) - 8);
+    });
+    function drawBars(u, sx, by) {
+      {
+        var bw = 34;
         g.fillStyle = 'rgba(16,12,8,.8)'; g.fillRect(sx - bw / 2 - 1, by - 1, bw + 2, 5);
         g.fillStyle = u.side === 0 ? '#7a9ab8' : '#b87a64'; g.fillRect(sx - bw / 2, by, bw * u.hp / u.max, 3);
         if (u.mp != null && u.mpMax) { g.fillStyle = 'rgba(16,12,8,.8)'; g.fillRect(sx - bw / 2, by + 4, bw, 2); g.fillStyle = '#7a8ec8'; g.fillRect(sx - bw / 2, by + 4, bw * Math.max(0, u.mp) / u.mpMax, 2); }
@@ -1419,9 +1427,9 @@
         g.font = 'bold 12px "Noto Serif TC", serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(16,12,8,.85)'; g.fillText(u.g.name, sx + 1, by - 5); g.fillStyle = '#e8dcb8'; g.fillText(u.g.name, sx, by - 6);
         var icons = []; if (stA(u, 'stun')) icons.push('#c8b870'); if (stA(u, 'burn')) icons.push('#c87a40'); if (stA(u, 'weak')) icons.push('#b08a70'); if (stA(u, 'slow')) icons.push('#8aa0b8'); if (stA(u, 'confuse')) icons.push('#a898c0');
         icons.forEach(function (c, i) { g.fillStyle = c; g.fillRect(sx - icons.length * 4 + i * 8, by + 5, 6, 3); });
-        if (stA(u, 'burn')) { g.fillStyle = 'rgba(200,110,50,.7)'; for (var b = 0; b < 3; b++) g.fillRect(sx - 10 + Math.random() * 20, sy - 20 - Math.random() * 30, 3, 4); }
+        if (stA(u, 'burn')) { g.fillStyle = 'rgba(200,110,50,.7)'; for (var b = 0; b < 3; b++) g.fillRect(sx - 10 + Math.random() * 20, px(u.y) - 20 - Math.random() * 30, 3, 4); }
       }
-    });
+    }
     facsTo(1e9);
     layer(function () { drawVfx(dt, false); drawParts(dt); }, .65);
     // 特效
