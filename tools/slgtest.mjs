@@ -68,7 +68,7 @@ if (zf) {
 await ev(() => { Sango.SLG.fast = true; Sango.Duel.fast = true; Sango.SLG.save().anim = false; });
 const log = [];
 const t0 = Date.now();
-for (let guard = 0; guard < 400; guard++) {
+for (let guard = 0; guard < 1600; guard++) {
   const s = await ev(() => ({ res: !!document.querySelector('.sres'), next: !!document.querySelector('[data-a=next]'), retry: !!document.querySelector('[data-a=retry]'), prep: !!document.querySelector('.sprep'), ch: Sango.SLG.state() && Sango.SLG.state().ch, turn: Sango.SLG.state() && Sango.SLG.state().turn, done: !!document.querySelector('.sres') && !document.querySelector('[data-a=next]') && !document.querySelector('[data-a=retry]') }));
   if (s.done) { log.push({ ch: s.ch, r: 'win', turn: s.turn, grow: await ev(() => Sango.SLG.save().roster.map(r => r.id + ' ' + Object.keys(r.s8).map(k => k + (r.s8[k] - r.base[k] ? '+' + (r.s8[k] - r.base[k]) : '')).filter(x => x.includes('+')).join(',') + ' wp' + Math.round(r.wp)).join(' | ')) }); break; }
   if (s.prep) { await page.click('[data-a=deploy]'); await wait(30); continue; }
@@ -80,7 +80,7 @@ for (let guard = 0; guard < 400; guard++) {
 log.forEach(l => console.log('     ', JSON.stringify(l)));
 console.log('      last', await ev(() => { const M = Sango.SLG.state(); return 'ch' + M.ch + ' t' + M.turn + ' ph' + M.phase + ' busy' + M.busy + ' st ' + M.st + ' ' + M.units.filter(u => u.hp > 0).map(u => u.side + u.id + '@' + u.x + ',' + u.y).join(' ') + ' UI ' + document.getElementById('slg-ui').textContent.slice(0, 80); }));
 const wins = log.filter(l => l.r === 'win').map(l => l.ch);
-ok(wins.length === 4, 'bot cleared chapters ' + JSON.stringify(wins) + ' in ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
+ok(wins.length === 10, 'bot cleared chapters ' + JSON.stringify(wins) + ' in ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
 await shot('slg-end');
 ok(!errs.length, 'no errors ' + errs.slice(0, 5).join(' | '));
 await b.close();
