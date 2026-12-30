@@ -53,11 +53,37 @@
     <section><h2>種族</h2><div class="races" id="races"></div></section>
     <section><h2>全員</h2><canvas id="lineup"></canvas>
       <p class="note">每人 64×80 精細點陣（騎乘者較寬），地圖與交戰共用同一張小人。綠底是放大 6 倍；下面兩格是走路動作與面向左（敵方）的樣子。給建議時可以用編號，例如「#3 頭髮改黑色」。</p></section>
+    <section><h2>地圖房子</h2><canvas id="houses" style="max-width:100%;image-rendering:pixelated"></canvas>
+      <p class="note">四種樣式：民家、旅店（招牌）、商店（遮雨棚）、藍屋頂（爬藤）。上排白天、下排夜晚；門口燈籠亮著代表可以拜訪，拜訪過就熄燈。</p></section>
     <section><h2>我方</h2><div class="cast" id="ally"></div></section>
     <section><h2>敵方</h2><div class="cast" id="enemy"></div></section>
   </div>
   <script src="js/heroes.js?v=4"></script>
   <script src="js/cast.js?v=2"></script>
+  <script src="js/props.js?v=1"></script>
+  <script>
+    (function () {
+      var c = document.getElementById('houses'), K = 4, cw = 60; c.width = 4 * cw * K; c.height = 2 * 76 * K; var g = c.getContext('2d');
+      g.scale(K, K); var t0 = performance.now();
+      function frame(now) {
+        var t = (now - t0) / 1000; g.clearRect(0, 0, 4 * cw, 152);
+        [0, 1].forEach(function (night) {
+          Oath.HOUSES.forEach(function (h, i) {
+            var X = i * cw + 10, Y = night * 76 + 32, s = 7 + i;
+            function rnd() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }
+            g.fillStyle = night ? '#3e4048' : '#6e665a'; g.fillRect(i * cw, night * 76, cw, 76);
+            for (var k = 0; k < 18; k++) { g.fillStyle = night ? '#46484e' : '#7a7266'; g.fillRect(i * cw + (k * 13) % cw, night * 76 + (k * 7) % 76, 9, 5); }
+            var r = Oath.drawHouse(g, X, Y, { style: i, night: !!night, lamp: i % 2 === 0, rnd: rnd });
+            if (night) { g.fillStyle = 'rgba(22,28,58,.3)'; g.fillRect(i * cw, 76, cw, 76); }
+            Oath.drawSmoke(g, r.smoke[0], r.smoke[1], t, i * .3);
+            g.fillStyle = '#e8dcb8'; g.font = '5px serif'; g.fillText(h.n, i * cw + 2, night * 76 + 6);
+          });
+        });
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
   <script>
     (function () {
       var O = window.Oath;

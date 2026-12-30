@@ -32,19 +32,28 @@
   var MOV = { gen: 5, cav: 7, bow: 5, str: 4 };
   var RANGE = { gen: [1, 1], cav: [1, 1], bow: [1, 2], str: [1, 2] };
   var TNAME = { gen: '步兵', cav: '騎兵', bow: '弓兵', str: '術士' }, LORD = 'tia', LORDN = '緹雅';
-  var ITEMS = { yao: { n: '傷藥', heal: .4, d: '回復 40% 兵力' }, liang: { n: '兵糧', heal: 1, d: '兵力全滿' } };
+  var ITEMS = { yao: { n: '傷藥', heal: .4, d: '回復 40% HP' }, liang: { n: '乾糧', heal: 1, mp: .3, d: 'HP 全滿，MP 回復 30%' }, mana: { n: '魔力藥水', mp: .6, d: '回復 60% MP' } };
   var GROW = { gen: { str: .7, lead: .5, int: .2, agi: .4 }, cav: { str: .7, lead: .4, int: .2, agi: .6 }, bow: { str: .6, lead: .4, int: .3, agi: .5 }, str: { str: .2, lead: .45, int: .8, agi: .4 } };
 
   var GEN = {};
   function baseDef(id) { if (GEN[id]) return Object.assign({ id: id }, GEN[id]); var g = Du().GENS.filter(function (x) { return x.id === id; })[0]; if (!g) throw new Error('沒有這位武將：' + id); return g; }
-  function makeG(id, lv, bonus) {
+  // 沒有等級：我方用名冊裡的 8 項數值；敵方用「強度」lv 從基本能力推算
+  var GR = function () { return window.Oath.G; };
+  function enemyG(id, lv) {
     var b = baseDef(id), g = Object.assign({}, b);
     g.tp = b.tp || 1;
-    var auto = bonus ? null : Math.floor((lv - 1) * .9);
-    ['str', 'lead', 'int', 'agi'].forEach(function (k) { g[k] = Math.min(110, b[k] + (bonus ? bonus[k] || 0 : (k === 'agi' ? auto >> 1 : auto))); });
-    return g;
+    var auto = Math.floor((lv - 1) * .9);
+    ['str', 'lead', 'int', 'agi'].forEach(function (k) { g[k] = Math.min(110, b[k] + (k === 'agi' ? auto >> 1 : auto)); });
+    var s8 = GR().base8(g, Du().troops(g) * (1 + .04 * (lv - 1)));
+    return GR().apply(g, s8, GR().startWp(b, lv));
   }
-  function maxOf(u) { return Math.round(Du().troops(u.g) * (1 + .04 * (u.lv - 1))); }
+  function makeG(id, lv, r) {
+    if (!r) return enemyG(id, lv);
+    var b = baseDef(id), g = Object.assign({}, b); g.tp = b.tp || 1;
+    return GR().apply(g, r.s8, r.wp);
+  }
+  function maxOf(u) { return Math.round(u.g.hpv); }
+  function unlocked(r, id) { var b = baseDef(r.id), i = b.moves.indexOf(id); return i < 0 || GR().moveReq(b, i) <= r.wp; }
 
   // ════════════════ 章節 ════════════════
   var NAR = '　';
@@ -75,10 +84,10 @@
         { id: 'hek', x: 22, y: 6, lv: 5, boss: 1, ai: 'guard', uid: 'boss' },
       ],
       visit: [
-        { x: 11, y: 1, item: 'yao', say: [['老婦人', '王女殿下……！這是我家裡的傷藥，請帶著，一定要活下去。']] },
-        { x: 8, y: 5, item: 'yao', say: [['麵包店老闆', '帝國兵把店砸了，只剩這個……殿下，拿去吧！']] },
-        { x: 19, y: 9, item: 'liang', say: [['守門老兵', '殿下，我腿傷了跑不動。這袋乾糧請帶走，東門外還有很長的路。']] },
-        { x: 9, y: 11, item: 'yao', say: [['孩子', '米蕾姊姊！地窖裡的大家都平安喔，這個給妳！'], ['米蕾', '太好了……謝謝你，要躲好喔。']] },
+        { x: 11, y: 1, style: 'home', item: 'yao', say: [['老婦人', '王女殿下……！這是我家裡的傷藥，請帶著，一定要活下去。']] },
+        { x: 8, y: 5, style: 'shop', item: 'mana', say: [['藥草店老闆', '帝國兵把店砸了，只剩這瓶魔力藥水……殿下，拿去吧！']] },
+        { x: 19, y: 9, style: 'inn', item: 'liang', say: [['守門老兵', '殿下，我腿傷了跑不動。這袋乾糧請帶走，東門外還有很長的路。']] },
+        { x: 9, y: 11, style: 'blue', item: 'yao', say: [['孩子', '米蕾姊姊！地窖裡的大家都平安喔，這個給妳！'], ['米蕾', '太好了……謝謝你，要躲好喔。']] },
       ],
       talk: [{ a: 'tia', b: 'banks', say: [['班克斯', '喲，這不是賞金最高的王女嗎？帝國出一百枚金幣買妳的人頭。'], ['緹雅', '我付你三百。'], ['班克斯', '……妳現在連一枚都拿不出來吧？'], ['緹雅', '等我奪回王國，加倍奉還。我說到做到。'], ['班克斯', '先欠著啊？哈！有意思，這筆生意我接了，老闆！'], [NAR, '【班克斯】加入了！']] }],
       turn: {
@@ -114,23 +123,27 @@
   };
 
   // ════════════════ 存檔 ════════════════
-  var KEY = 'oath-slg', SUS = 'oath-slg-sus';
+  var KEY = 'oath-slg2', SUS = 'oath-slg2-sus';
   var SV = null, M = null;
   function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 存不下就算了 */ } }
   function newSave(mode) {
     return { ch: 0, mode: mode, anim: true, speed: 2, roster: [rosterEntry('tia', 1), rosterEntry('graham', 2), rosterEntry('mire', 1)] };
   }
-  function rosterEntry(id, lv) { var g = baseDef(id); return { id: id, lv: lv, exp: 0, bonus: { str: 0, lead: 0, int: 0, agi: 0 }, load: g.moves.slice(0, 2), items: [], dead: false }; }
+  function rosterEntry(id, lv) {
+    var g = enemyG(id, lv || 1), s8 = {}; GR().STATS.forEach(function (st) { s8[st[0]] = g.hpv && st[0] === 'hp' ? Math.round(g.hpv) : ({ mp: g.mpMax, pow: g.str, mag: g.int, skl: g.skl, spd: g.agi, def: g.lead, res: g.res })[st[0]]; });
+    return { id: id, s8: s8, base: Object.assign({}, s8), gp: {}, gn: {}, wp: g.wp, load: g.moves.slice(0, 2), items: [], dead: false };
+  }
+  function rosterOf(id) { return SV.roster.filter(function (x) { return x.id === id; })[0]; }
   function saveCampaign() { store(KEY, SV); }
 
   // ════════════════ 單位 ════════════════
   var uidN = 1;
   function mkUnit(o, side) {
     var r = side === 0 ? SV.roster.filter(function (x) { return x.id === o.id; })[0] : null;
-    var lv = r ? r.lv : o.lv || 1;
-    var g = makeG(o.id, lv, r ? r.bonus : null);
-    var u = { uid: o.uid || ('u' + uidN++), id: o.id, side: side, x: o.x, y: o.y, px: o.x, py: o.y, lv: lv, exp: r ? r.exp : 0, g: g, load: r ? r.load.slice() : g.moves.slice(0, 2), items: r ? r.items : (o.items || []), boss: !!o.boss, ai: o.ai || 'charge', moved: false };
+    var lv = r ? 1 : o.lv || 1;
+    var g = makeG(o.id, lv, r);
+    var u = { uid: o.uid || ('u' + uidN++), id: o.id, side: side, x: o.x, y: o.y, px: o.x, py: o.y, lv: lv, g: g, mp: o.mp != null ? o.mp : g.mpMax, tiles: 0, load: r ? r.load.slice() : g.moves.slice(0, 2), items: r ? r.items : (o.items || []), boss: !!o.boss, ai: o.ai || 'charge', moved: false };
     u.max = maxOf(u); u.hp = o.hp != null ? o.hp : u.max;
     return u;
   }
@@ -181,7 +194,7 @@
   }
   function seeded(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
   // 地圖底圖：2 倍解析度（每格 80 像素），用半格像素畫細節
-  var FIRES = [];
+  var FIRES = [], SMOKES = [];
   function buildBase() {
     var c = document.createElement('canvas'); c.width = MW * TW * 2; c.height = MH * TW * 2; var f = c.getContext('2d'), r = seeded(77 + SV.ch * 13);
     f.scale(2, 2);
@@ -199,16 +212,7 @@
       disc(cx + 1.5 * s, cy - 15 * s, 11 * s, 8 * s, '#28402a'); disc(cx - 1 * s, cy - 17.5 * s, 10 * s, 7.5 * s, '#33502f'); disc(cx - 3 * s, cy - 20 * s, 6 * s, 4.5 * s, '#3f6239'); disc(cx - 4.5 * s, cy - 21.5 * s, 2.5 * s, 1.5 * s, '#4e7246');
       for (var k = 0; k < 5; k++) R(cx - 9 * s + r() * 16 * s, cy - 24 * s + r() * 14 * s, 1, 1, '#5a7e4c');
     }
-    function house(X, Y) {
-      shadow(X + 22, Y + 36, 18, 4);
-      R(X + 6, Y + 17, 28, 18, '#9a8a6c'); R(X + 6, Y + 17, 28, 1.5, '#7a6a50');
-      [6, 19.5, 32.5].forEach(function (bx) { R(X + bx, Y + 17, 1.5, 18, '#5a4230'); }); R(X + 6, Y + 25.5, 28, 1.5, '#5a4230');
-      R(X + 16, Y + 26, 6, 9, '#3a2a1c'); R(X + 16, Y + 26, 6, 1, '#5a4230'); R(X + 20.5, Y + 30, 1, 1, '#c8a858');
-      R(X + 25, Y + 19, 5, 5, night ? '#e0a850' : '#4a5a60'); R(X + 27, Y + 19, 1, 5, '#5a4230'); R(X + 25, Y + 21, 5, 1, '#5a4230');
-      for (var ry = 0; ry < 6; ry++) { var w = 8 + ry * 3.5; R(X + 20 - w, Y + 3 + ry * 2.5, w * 2, 2.5, ry % 2 ? '#7a4632' : '#86503a'); R(X + 20 - w, Y + 5 + ry * 2.5, w * 2, .5, '#5e3424'); }
-      R(X + 1, Y + 17, 38, 1.5, '#5e3424'); R(X + 18, Y + 1, 4, 3, '#86503a'); R(X + 27, Y + 2, 4, 6, '#6a645a'); R(X + 27, Y + 2, 4, 1, '#7e786c');
-      if (night) { var gr = f.createRadialGradient(X + 27.5, Y + 21.5, 0, X + 27.5, Y + 21.5, 14); gr.addColorStop(0, 'rgba(230,160,80,.35)'); gr.addColorStop(1, 'rgba(230,160,80,0)'); f.fillStyle = gr; f.fillRect(X + 13, Y + 7, 29, 29); }
-    }
+    var houses = [];
     for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
       var ch = M.map[y][x], X = x * TW, Y = y * TW;
       var grass = ['#6a7a48', '#66763f', '#6e7e4c'][(r() * 3) | 0];
@@ -239,9 +243,17 @@
       if (ch === 'C') { R(X, Y, TW, TW, '#5a5448'); R(X + 4, Y + 2, 32, 36, '#6e685c'); disc(X + 20, Y + 12, 13, 9, '#2a2018'); R(X + 7, Y + 12, 26, 26, '#2a2018'); R(X + 9, Y + 12, 22, 26, '#6a3a26'); disc(X + 20, Y + 13, 11, 7, '#6a3a26');
         for (var pk = 0; pk < 5; pk++) R(X + 10 + pk * 4.5, Y + 7, .5, 31, '#4a2a1c'); R(X + 9, Y + 19, 22, 2, '#3a3632'); R(X + 9, Y + 30, 22, 2, '#3a3632'); R(X + 19.5, Y + 8, 1, 30, '#2a1a12'); R(X + 17, Y + 24, 2, 2, '#c8a858'); R(X + 21, Y + 24, 2, 2, '#c8a858'); }
       if (ch === 'F') { shadow(X + 22, Y + 36, 17, 3); f.fillStyle = '#8a7452'; f.beginPath(); f.moveTo(X + 5, Y + 34); f.lineTo(X + 20, Y + 8); f.lineTo(X + 35, Y + 34); f.fill(); f.fillStyle = '#a08a62'; f.beginPath(); f.moveTo(X + 5, Y + 34); f.lineTo(X + 20, Y + 8); f.lineTo(X + 18, Y + 34); f.fill(); f.fillStyle = '#3a2a1c'; f.beginPath(); f.moveTo(X + 16, Y + 34); f.lineTo(X + 20, Y + 22); f.lineTo(X + 24, Y + 34); f.fill(); R(X + 19.5, Y + 2, 1, 8, '#4a3422'); R(X + 20.5, Y + 2, 7, 4, '#3a4e6a'); }
-      if (ch === 'V') house(X, Y);
+      if (ch === 'V') houses.push([x, y]);
       if (ch === '*') { R(X, Y, TW, TW, '#a8acb0'); for (var sn = 0; sn < 4; sn++) R(X + r() * 34, Y + r() * 34, 4, 2, '#b8bcc0'); }
     }
+    // 房子最後畫（屋頂會蓋到上一格）
+    SMOKES = [];
+    houses.forEach(function (h) {
+      var vs = (CH[M.ch].visit || []).filter(function (v) { return v.x === h[0] && v.y === h[1]; })[0], vk = h[0] + ',' + h[1];
+      var st = vs && vs.style != null ? vs.style : (h[0] * 7 + h[1] * 3) % 4;
+      var res = window.Oath.drawHouse(f, h[0] * TW, h[1] * TW, { style: st, night: night, lamp: vs ? M.visited.indexOf(vk) < 0 : undefined, rnd: r });
+      SMOKES.push(res.smoke);
+    });
     // 城牆往下投影
     for (var y2 = 0; y2 < MH; y2++) for (var x2 = 0; x2 < MW; x2++) if (M.map[y2][x2] !== '#' && is(x2, y2 - 1, '#')) { R(x2 * TW, y2 * TW, TW, 5, 'rgba(10,8,6,.32)'); R(x2 * TW, y2 * TW + 5, TW, 3, 'rgba(10,8,6,.15)'); }
     f.strokeStyle = 'rgba(0,0,0,.07)'; f.lineWidth = .5; for (var gx2 = 0; gx2 <= MW; gx2++) { f.beginPath(); f.moveTo(gx2 * TW, 0); f.lineTo(gx2 * TW, MH * TW); f.stroke(); } for (var gy = 0; gy <= MH; gy++) { f.beginPath(); f.moveTo(0, gy * TW); f.lineTo(MW * TW, gy * TW); f.stroke(); }
@@ -280,9 +292,8 @@
     g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, 960, 520);
     g.drawImage(base, 0, 0, 960, 520);
-    drawFires(t);
+    drawFires(t); SMOKES.forEach(function (p, i) { window.Oath.drawSmoke(g, p[0], p[1], t, i * .37); });
     // 走過的村莊變暗
-    (M.visited || []).forEach(function (k) { var p = k.split(','); g.fillStyle = 'rgba(20,16,12,.35)'; g.fillRect(p[0] * TW, p[1] * TW, TW, TW); });
     // 範圍
     function hl(k, col) { var p = k.split(','); g.fillStyle = col; g.fillRect(p[0] * TW + 1, p[1] * TW + 1, TW - 2, TW - 2); }
     if (M.threat) { Object.keys(M.threat.atk).forEach(function (k) { hl(k, 'rgba(180,90,70,.28)'); }); Object.keys(M.threat.mv).forEach(function (k) { if (k[0] !== '_') hl(k, 'rgba(170,110,80,.3)'); }); }
@@ -326,11 +337,19 @@
   function setExtra(h) { uiExtra = h; render(); }
   function unitCard(u) {
     var TRB = Du().TRB, TRS = Du().TRS, mv = Du().MV;
-    return '<div class="sinfo ' + (u.side ? 'e' : 'p') + '"><img src="' + portrait(u.id) + '"><div><b>' + esc(u.g.name) + '</b> <small>Lv ' + u.lv + '・' + TNAME[u.g.type] + (u.boss ? '・將' : '') + '</small>' +
-      '<div class="hpbar"><i style="width:' + Math.round(100 * u.hp / u.max) + '%"></i></div><small>兵力 ' + Math.round(u.hp) + ' / ' + u.max + (u.side === 0 ? '　經驗 ' + u.exp + ' / 100' : '') + '</small>' +
-      '<div class="st">武 ' + u.g.str + '　統 ' + u.g.lead + '　智 ' + u.g.int + '　速 ' + u.g.agi + '　移動 ' + MOV[u.g.type] + '</div>' +
+    return '<div class="sinfo ' + (u.side ? 'e' : 'p') + '"><img src="' + portrait(u.id) + '"><div><b>' + esc(u.g.name) + '</b> <small>' + TNAME[u.g.type] + '・' + GR().WPN[GR().weaponOf(u.g)] + ' ' + GR().rank(u.g.wp) + (u.boss ? '・將' : '') + '　移動 ' + MOV[u.g.type] + '</small>' +
+      '<div class="hpbar"><i style="width:' + Math.round(100 * u.hp / u.max) + '%"></i></div><small>HP ' + Math.round(u.hp) + ' / ' + u.max + '</small>' +
+      '<div class="mpbar"><i style="width:' + Math.round(100 * u.mp / u.g.mpMax) + '%"></i></div><small>MP ' + Math.round(u.mp) + ' / ' + u.g.mpMax + '</small>' +
+      statGrid(u.g, u.side === 0 ? rosterOf(u.id) : null) +
       '<div class="mv">' + u.load.map(function (id) { return '<span title="' + esc(mv[id].desc) + '">' + mv[id].name + '</span>'; }).join('') + '</div>' +
       (TRB[u.g.tb] ? '<div class="tr"><span class="tb" title="' + esc(TRB[u.g.tb].d) + '">' + TRB[u.g.tb].n + '</span><span class="ts" title="' + esc(TRS[u.g.ts].d) + '">' + TRS[u.g.ts].n + '</span>' + (u.items.length ? '　道具：' + u.items.map(function (i) { return ITEMS[i].n; }).join('、') : '') + '</div>' : '') + '</div></div>';
+  }
+  // 8 項數值＋成長進度條＋武器熟練度
+  function statGrid(g, r) {
+    var G8 = GR(), v = { pow: g.str, mag: g.int, skl: g.skl, spd: g.agi, def: g.lead, res: g.res };
+    var cells = ['pow', 'mag', 'skl', 'spd', 'def', 'res'].map(function (k) { var pr = r ? Math.min(1, (r.gp[k] || 0) / (100 * (1 + .2 * (r.gn[k] || 0)))) : 0; return '<span><em>' + G8.SNAME[k] + '</em>' + v[k] + (r ? '<i style="width:' + Math.round(pr * 100) + '%"></i>' : '') + '</span>'; }).join('');
+    var w = G8.weaponOf(g), wp = r ? r.wp : g.wp, wr = wp % 20 / 20;
+    return '<div class="st8">' + cells + '</div><div class="wpr">' + G8.WPN[w] + ' <b>' + G8.rank(wp) + '</b><span><i style="width:' + Math.round((G8.rankIdx(wp) >= 5 ? 1 : wr) * 100) + '%"></i></span></div>';
   }
   function terrCard(x, y) { var t = tile(x, y); return '<div class="sterr"><b>' + t.n + '</b>' + (t.cost ? '　防禦 ' + '★'.repeat(t.def) + (t.def ? '' : '－') + '　移動 步' + t.cost.gen + '／騎' + t.cost.cav + (t.heal ? '　每回合回復 ' + Math.round(t.heal * 100) + '%' : '') + (t.terr ? '　交戰地形：' + Du().TERR[t.terr].name : '') : '　無法通行') + '</div>'; }
 
@@ -383,12 +402,12 @@
     var C = CH[SV.ch], slots = C.deploy.length;
     if (!M.pick) { M.pick = aliveRoster().slice(0, slots).map(function (r) { return r.id; }); if (M.pick.indexOf(LORD) < 0) M.pick[0] = LORD; }
     var mv = Du().MV, TRB = Du().TRB, TRS = Du().TRS;
-    setExtra('<div class="spanel sprep"><h3>' + esc(C.name) + '　出陣準備</h3><p>可出陣 ' + slots + ' 人（已選 ' + M.pick.length + ' 人）。點武將切換出陣；每人四招中帶兩招。</p><div class="srost">' +
+    setExtra('<div class="spanel sprep"><h3>' + esc(C.name) + '　出陣準備</h3><p>可出陣 ' + slots + ' 人（已選 ' + M.pick.length + ' 人）。點武將切換出陣；每人帶兩招；武器熟練度升級會學會新招式。</p><div class="srost">' +
       aliveRoster().map(function (r) {
-        var gg = makeG(r.id, r.lv, r.bonus), on = M.pick.indexOf(r.id) >= 0;
-        return '<div class="srow ' + (on ? 'on' : '') + '"><button class="pick" data-pick="' + r.id + '">' + (on ? '✔ 出陣' : '待命') + '</button><img src="' + portrait(r.id) + '"><div class="nm"><b>' + gg.name + '</b><small>Lv ' + r.lv + '・' + TNAME[gg.type] + '・兵力 ' + Math.round(Du().troops(gg) * (1 + .04 * (r.lv - 1))) + '</small><small>武 ' + gg.str + ' 統 ' + gg.lead + ' 智 ' + gg.int + ' 速 ' + gg.agi + '</small></div>' +
+        var gg = makeG(r.id, 1, r), on = M.pick.indexOf(r.id) >= 0;
+        return '<div class="srow ' + (on ? 'on' : '') + '"><button class="pick" data-pick="' + r.id + '">' + (on ? '✔ 出陣' : '待命') + '</button><img src="' + portrait(r.id) + '"><div class="nm"><b>' + gg.name + '</b><small>' + TNAME[gg.type] + '・HP ' + r.s8.hp + '・MP ' + r.s8.mp + '</small>' + statGrid(gg, r) + '</div>' +
           '<div class="tr"><span class="tb" title="' + esc(TRB[gg.tb].d) + '">' + TRB[gg.tb].n + '</span><span class="ts" title="' + esc(TRS[gg.ts].d) + '">' + TRS[gg.ts].n + '</span></div>' +
-          '<div class="dmvs">' + gg.moves.map(function (id) { return '<button data-ld="' + r.id + ':' + id + '" class="' + (r.load.indexOf(id) >= 0 ? 'on' : '') + '" title="' + esc(mv[id].desc) + '">' + mv[id].name + '</button>'; }).join('') + '</div></div>';
+          '<div class="dmvs">' + gg.moves.map(function (id, i) { var ok = unlocked(r, id); return '<button data-ld="' + r.id + ':' + id + '" class="' + (r.load.indexOf(id) >= 0 ? 'on' : '') + (ok ? '' : ' lock') + '" title="' + esc(mv[id].desc + '（MP ' + GR().mpCost(mv[id]) + '）' + (ok ? '' : '　需要' + GR().WPN[GR().weaponOf(gg)] + ' ' + GR().rank(GR().moveReq(baseDef(r.id), i))) + '：熟練度不足') + '">' + (ok ? '' : '🔒') + mv[id].name + '</button>'; }).join('') + '</div></div>';
       }).join('') + '</div><div class="dbtns"><button data-a="deploy" class="big">出陣！</button><button data-a="quit">回主選單</button></div></div>');
   }
   function deploy() {
@@ -412,7 +431,8 @@
     var o = M.obj;
     if (o.type === 'defend' && M.turn > o.turns) return win();
     M.units.forEach(function (u) { u.moved = false; });
-    // 地形回復
+    // 地形回復；MP 每回合回 5，城門／營寨上回 10
+    M.units.forEach(function (u) { if (u.hp > 0 && u.side === M.phase) { var t2 = tile(u.x, u.y), add = t2.heal ? 10 : 5; u.mp = Math.min(u.g.mpMax, u.mp + add); } });
     M.units.forEach(function (u) { var t = tile(u.x, u.y); if (u.hp > 0 && u.side === 0 && t.heal && u.hp < u.max) { var h = Math.round(u.max * t.heal); u.hp = Math.min(u.max, u.hp + h); floatTxt(u, '+' + h, '#a8c890'); } });
     render();
     await banner('第 ' + M.turn + ' 回合　我方', '#9ab8d0');
@@ -422,14 +442,14 @@
   }
   function suspend() {
     store(SUS, { ch: M.ch, turn: M.turn, visited: M.visited, said: M.said, flags: M.flags, roster: SV.roster, mode: SV.mode,
-      units: M.units.filter(function (u) { return u.hp > 0; }).map(function (u) { return { uid: u.uid, id: u.id, side: u.side, x: u.x, y: u.y, hp: u.hp, lv: u.lv, exp: u.exp, load: u.load, items: u.items, boss: u.boss, ai: u.ai }; }) });
+      units: M.units.filter(function (u) { return u.hp > 0; }).map(function (u) { return { uid: u.uid, id: u.id, side: u.side, x: u.x, y: u.y, hp: u.hp, mp: u.mp, tiles: u.tiles, lv: u.lv, load: u.load, items: u.items, boss: u.boss, ai: u.ai }; }) });
   }
   function resume() {
     var s = load(SUS); if (!s) return titlePanel();
     SV = load(KEY) || newSave(s.mode); SV.roster = s.roster; SV.ch = s.ch;
     var C = CH[s.ch];
     M = { ch: s.ch, chName: C.name, map: C.map.map(function (r) { return (r + '........................').slice(0, MW); }), units: [], turn: s.turn - 1, phase: 0, floats: [], obj: C.obj, visited: s.visited || [], said: s.said || {}, flags: s.flags || {}, busy: true };
-    s.units.forEach(function (o) { var u = mkUnit(o, o.side); if (o.side === 1) { u.lv = o.lv; u.g = makeG(o.id, o.lv, null); u.max = maxOf(u); } u.hp = Math.min(o.hp, u.max); u.load = o.load; u.items = o.items || []; u.exp = o.exp || 0; M.units.push(u); });
+    s.units.forEach(function (o) { var u = mkUnit(o, o.side); if (o.side === 1) { u.lv = o.lv; u.g = makeG(o.id, o.lv, null); u.max = maxOf(u); } u.hp = Math.min(o.hp, u.max); u.mp = o.mp != null ? Math.min(o.mp, u.g.mpMax) : u.g.mpMax; u.tiles = o.tiles || 0; u.load = o.load; u.items = o.items || []; M.units.push(u); });
     buildBase(); setExtra('');
     // 回到那個回合開始（不重跑事件）
     M.turn = s.turn; M.phase = 0; M.units.forEach(function (u) { u.moved = false; }); M.busy = false; render();
@@ -482,6 +502,7 @@
     clearSel();
   }
   async function animMove(u, path) {
+    if (path && path.length > 1) u.tiles = (u.tiles || 0) + path.length - 1;
     u.walking = true;
     for (var i = 1; i < path.length; i++) {
       var a = path[i - 1], b = path[i];
@@ -504,7 +525,7 @@
     var tk = talkable(u); if (tk) acts.push(['talk', '對話']);
     var vk = u.x + ',' + u.y; if (tileCh(u.x, u.y) === 'V' && M.visited.indexOf(vk) < 0 && (C.visit || []).some(function (v) { return v.x === u.x && v.y === u.y; })) acts.push(['visit', '拜訪']);
     if (M.obj.type === 'seize' && u.id === LORD && tileCh(u.x, u.y) === 'C') acts.push(['seize', '佔領']);
-    if (u.items.length && u.hp < u.max) acts.push(['item', '道具']);
+    if (u.items.length && (u.hp < u.max || u.mp < u.g.mpMax)) acts.push(['item', '道具']);
     acts.push(['wait', '待機']);
     var left = (u.x + 1.2) / MW * 100, top = Math.min(u.y, MH - acts.length * .9) / MH * 100;
     if (u.x > MW - 5) left = (u.x - 3.6) / MW * 100;
@@ -521,9 +542,9 @@
   function forecast(a, t) {
     M.st = 'fc';
     var As = [a].concat(supporters(a, t)), Bs = [t].concat(supporters(t, a)), tl = tile(t.x, t.y);
-    function col(list) { return list.map(function (u, i) { return '<div class="fcu"><img src="' + portrait(u.id) + '"><div><b>' + esc(u.g.name) + '</b> <small>Lv ' + u.lv + (i ? '・支援' : '') + '</small><div class="hpbar"><i style="width:' + Math.round(100 * u.hp / u.max) + '%"></i></div><small>' + Math.round(u.hp) + ' / ' + u.max + '</small></div></div>'; }).join(''); }
+    function col(list) { return list.map(function (u, i) { return '<div class="fcu"><img src="' + portrait(u.id) + '"><div><b>' + esc(u.g.name) + '</b> <small>' + GR().WPN[GR().weaponOf(u.g)] + ' ' + GR().rank(u.g.wp) + (i ? '・支援' : '') + '</small><div class="hpbar"><i style="width:' + Math.round(100 * u.hp / u.max) + '%"></i></div><small>HP ' + Math.round(u.hp) + ' / ' + u.max + '　MP ' + Math.round(u.mp) + '</small></div></div>'; }).join(''); }
     setExtra('<div class="spanel sfc"><h3>交戰預覽</h3><div class="fcrow"><div class="fcs p">' + col(As) + '</div><div class="vs">VS</div><div class="fcs e">' + col(Bs) + '</div></div>' +
-      '<p>交戰地形：' + Du().TERR[tl.terr || 'plain'].name + (tl.def ? '　防守方地形加成 ' + '★'.repeat(tl.def) : '') + '　限時 16 秒（打不完就保留剩下的兵力）</p><p class="hint">相鄰的同伴會加入交戰；被包圍的一方很吃虧。</p>' +
+      '<p>交戰地形：' + Du().TERR[tl.terr || 'plain'].name + (tl.def ? '　防守方地形加成 ' + '★'.repeat(tl.def) : '') + '　限時 16 秒（打不完就保留剩下的 HP）</p><p class="hint">相鄰的同伴會加入交戰；被包圍的一方很吃虧。</p>' +
       '<div class="dbtns"><button data-a="fight" class="big">開戰！</button><button data-a="fcback">取消</button></div></div>');
     M.fcTarget = t;
   }
@@ -533,43 +554,46 @@
     var bossU = [att, def].filter(function (u) { return u.side === 1 && C.boss && C.boss[u.id] && !M.said[u.uid]; })[0];
     if (bossU) { M.said[bossU.uid] = 1; await say([[bossU.g.name, C.boss[bossU.id]]]); }
     var player = att.side === 0 ? As : Bs, enemy = att.side === 0 ? Bs : As, tl = tile(def.x, def.y);
-    function pack(list) { return list.map(function (u) { return { g: u.g, load: u.load, hp: u.hp, max: u.max, ref: u }; }); }
+    function pack(list) { return list.map(function (u) { return { g: u.g, load: u.load, hp: u.hp, max: u.max, mp: u.mp, mpMax: u.g.mpMax, ref: u }; }); }
     var res = await new Promise(function (resolve) {
       Du().skirmish({ A: pack(player), B: pack(enemy), terr: tl.terr || 'plain', title: att.g.name + ' 攻擊 ' + def.g.name, time: 16, defSide: def.side === 0 ? 0 : 1, defMul: 1 + .08 * tl.def, instant: !SV.anim || SL.fast, speed: SV.speed, night: !!CH[M.ch].night }, resolve);
     });
     if (Du().Q && Du().Q.speed && SV.anim) SV.speed = Du().Q.speed;
     // 套用結果
     var enemies = res.B.map(function (r) { return r.ref; }), dead = [], ups = [];
-    var avgMax = enemies.reduce(function (s, u) { return s + u.max; }, 0) / enemies.length, avgLv = enemies.reduce(function (s, u) { return s + u.lv; }, 0) / enemies.length;
-    res.A.concat(res.B).forEach(function (r) { var u = r.ref, lost = Math.round(u.hp - r.hp); u.hp = r.hp; if (lost > 0) floatTxt(u, '-' + lost, u.side === 0 ? '#e09078' : '#e8dcb8'); if (u.hp <= 0) dead.push(u); });
-    res.A.forEach(function (r) {
-      var u = r.ref; if (u.hp <= 0) return;
-      var bossKill = res.B.some(function (b) { return b.ref.hp <= 0 && b.ref.boss; });
-      var e = (5 + r.dmg / avgMax * 26 + r.kills * 18 + (bossKill && r.kills ? 30 : 0)) * clamp(1 + (avgLv - u.lv) * .15, .15, 2.2);
-      gainExp(u, Math.round(e), ups);
-    });
+    res.A.concat(res.B).forEach(function (r) { var u = r.ref, lost = Math.round(u.hp - r.hp); u.hp = r.hp; if (r.mp != null) u.mp = Math.max(0, r.mp); if (lost > 0) floatTxt(u, '-' + lost, u.side === 0 ? '#e09078' : '#e8dcb8'); if (u.hp <= 0) dead.push(u); });
+    var myRes = att.side === 0 ? res.A : res.B, foeRes = att.side === 0 ? res.B : res.A;
+    var em = foeRes.reduce(function (s, r) { return s + r.ref.max; }, 0) / foeRes.length;
+    var foeP = foeRes.reduce(function (s, r) { return s + GR().power(s8of(r.ref)); }, 0) / foeRes.length;
+    myRes.forEach(function (r) { var u = r.ref; if (u.hp <= 0 || u.side !== 0) return; var e = r.ev || {}; growUnit(u, Object.assign({}, e, { tiles: u.tiles }), { em: em, foeP: foeP, low: u.hp < u.max * .3 }, ups); });
     for (var i = 0; i < dead.length; i++) await unitDown(dead[i]);
-    for (var j = 0; j < ups.length; j++) await showLevelUp(ups[j]);
+    if (ups.length) await showGrowth(ups);
     syncRoster();
     M.busy = false; render();
   }
-  function gainExp(u, e, ups) {
-    if (u.lv >= 30) return;
-    u.exp += e; floatTxt({ x: u.x, y: u.y - .5 }, '經驗 +' + e, '#c8b070');
-    while (u.exp >= 100) {
-      u.exp -= 100; u.lv++;
-      var gr = GROW[u.g.type], gain = {}, r = SV.roster.filter(function (x) { return x.id === u.id; })[0];
-      ['str', 'lead', 'int', 'agi'].forEach(function (k) { var n = (Math.random() < gr[k] ? 1 : 0) + (Math.random() < gr[k] * .5 ? 1 : 0); if (u.g[k] + n > 110) n = Math.max(0, 110 - u.g[k]); gain[k] = n; u.g[k] += n; if (r) r.bonus[k] = (r.bonus[k] || 0) + n; });
-      var om = u.max; u.max = maxOf(u); u.hp += u.max - om;
-      ups.push({ u: u, gain: gain });
-    }
+  function s8of(u) { return { hp: u.max, pow: u.g.str, mag: u.g.int, skl: u.g.skl, spd: u.g.agi, def: u.g.lead, res: u.g.res }; }
+  // 依照做過的事成長；有長東西就記到 ups 給成長報告
+  function growUnit(u, ev, ctx, ups) {
+    var r = rosterOf(u.id); if (!r) return;
+    var f = ctx.foeP ? clamp(ctx.foeP / GR().power(r.s8), .3, 1.25) : 1;
+    var out = GR().grow(r, baseDef(u.id), ev, { f: f, em: ctx.em, low: ctx.low });
+    u.tiles = 0;
+    var om = u.max, omp = u.g.mpMax; u.g = makeG(u.id, 1, r); u.max = maxOf(u); u.hp = Math.min(u.max, u.hp + (u.max - om)); u.mp = Math.min(u.g.mpMax, u.mp + (u.g.mpMax - omp));
+    var learned = [];
+    if (out.rankUp) baseDef(u.id).moves.forEach(function (id, i) { var need = GR().moveReq(baseDef(u.id), i); if (need > r.wp - out.wg && need <= r.wp) learned.push(Du().MV[id].name); });
+    out.gains.forEach(function (gn, i) { setTimeout(function () { if (M) floatTxt({ x: u.x, y: u.y - .6 - i * .4 }, GR().SNAME[gn[0]] + ' +' + gn[1], '#c8d8a0'); }, SL.fast ? 0 : i * 260); });
+    if (out.gains.length || out.rankUp) ups.push({ u: u, gains: out.gains, rankUp: out.rankUp, learned: learned, wp: r.wp, w0: r.wp - out.wg });
   }
-  function showLevelUp(L) {
+  function showGrowth(ups) {
     if (SL.fast) return Promise.resolve();
-    var u = L.u, nm = { str: '武', lead: '統', int: '智', agi: '速' };
+    var G8 = GR();
     return new Promise(function (res) {
       M.lvRes = res;
-      setExtra('<div class="spanel slv"><img src="' + portrait(u.id) + '"><h3>' + esc(u.g.name) + '　升到 Lv ' + u.lv + '！</h3><div class="lvst">' + ['str', 'lead', 'int', 'agi'].map(function (k) { return '<span class="' + (L.gain[k] ? 'up' : '') + '">' + nm[k] + ' ' + u.g[k] + (L.gain[k] ? ' +' + L.gain[k] : '') + '</span>'; }).join('') + '<span class="up">兵力 ' + u.max + '</span></div><button data-a="lvok" class="big">好</button></div>');
+      setExtra('<div class="spanel slv sgrow"><h3>成長報告</h3>' + ups.map(function (L) {
+        var u = L.u, w = G8.WPN[G8.weaponOf(u.g)];
+        return '<div class="grow"><img src="' + portrait(u.id) + '"><div><b>' + esc(u.g.name) + '</b><div class="lvst">' + L.gains.map(function (gn) { return '<span class="up">' + G8.SNAME[gn[0]] + ' +' + gn[1] + '</span>'; }).join('') +
+          (L.rankUp ? '<span class="up rk">' + w + ' ' + L.rankUp[0] + ' → ' + L.rankUp[1] + '！</span>' : '') + (L.learned.length ? '<span class="up rk">習得：' + L.learned.map(esc).join('、') + '</span>' : '') + '</div></div></div>';
+      }).join('') + '<button data-a="lvok" class="big">好</button></div>');
     });
   }
   async function unitDown(u) {
@@ -581,7 +605,7 @@
     if (r && SV.mode === 'classic') r.dead = true;
   }
   function syncRoster() {
-    M.units.forEach(function (u) { if (u.side !== 0) return; var r = SV.roster.filter(function (x) { return x.id === u.id; })[0]; if (!r) return; r.lv = u.lv; r.exp = u.exp; r.load = u.load.slice(); r.items = u.items; });
+    M.units.forEach(function (u) { if (u.side !== 0) return; var r = SV.roster.filter(function (x) { return x.id === u.id; })[0]; if (!r) return; r.load = u.load.slice(); r.items = u.items; });
   }
   function checkEnd() {
     var L = lord(); if (!L || L.hp <= 0) return 'lose';
@@ -595,14 +619,14 @@
   async function doHeal(u, t) {
     M.busy = true; setExtra('');
     var h = Math.round(t.max * .3); t.hp = Math.min(t.max, t.hp + h); floatTxt(t, '+' + h, '#a8c890');
-    var ups = []; gainExp(u, 14, ups); for (var j = 0; j < ups.length; j++) await showLevelUp(ups[j]);
+    var ups = []; growUnit(u, { heal: h, heals: 1, tiles: u.tiles }, { em: t.max }, ups); if (ups.length) await showGrowth(ups);
     syncRoster(); M.busy = false; finishUnit(u);
   }
 
   // ════════════════ 敵方回合 ════════════════
   async function enemyPhase() {
     M.phase = 1; M.busy = true; clearSel(); render();
-    M.units.forEach(function (u) { if (u.side === 1) u.moved = false; });
+    M.units.forEach(function (u) { if (u.side === 1) { u.moved = false; if (u.hp > 0) u.mp = Math.min(u.g.mpMax, u.mp + (tile(u.x, u.y).heal ? 10 : 5)); } });
     await banner('第 ' + M.turn + ' 回合　敵方', '#d8a088');
     var list = M.units.filter(function (u) { return u.side === 1 && u.hp > 0; });
     var L = lord(); list.sort(function (a, b) { return man(a, L) - man(b, L); });
@@ -696,6 +720,7 @@
     }
     if (b.dataset.ld) {
       var pr = b.dataset.ld.split(':'), r = SV.roster.filter(function (x) { return x.id === pr[0]; })[0], k = r.load.indexOf(pr[1]);
+      if (k < 0 && !unlocked(r, pr[1])) return;
       if (k >= 0) { if (r.load.length > 1) r.load.splice(k, 1); } else { if (r.load.length >= 2) r.load.shift(); r.load.push(pr[1]); }
       saveCampaign(); prepPanel(); return;
     }
@@ -725,7 +750,7 @@
       return;
     }
     if (act === 'visit') {
-      var vs = (CH[M.ch].visit || []).filter(function (v) { return v.x === u.x && v.y === u.y; })[0]; M.visited.push(u.x + ',' + u.y); M.busy = true; setExtra('');
+      var vs = (CH[M.ch].visit || []).filter(function (v) { return v.x === u.x && v.y === u.y; })[0]; M.visited.push(u.x + ',' + u.y); buildBase(); M.busy = true; setExtra('');
       say(vs.say || []).then(function () {
         if (vs.item) { if (u.items.length < 3) u.items.push(vs.item); floatTxt(u, '得到' + ITEMS[vs.item].n, '#c8b070'); }
         if (vs.join && !SV.roster.some(function (r) { return r.id === vs.join.id; })) {
@@ -747,8 +772,8 @@
   // 道具按鈕（data-use）
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('#slg-ui button[data-use]'); if (!b || !M || !M.sel) return;
-    var u = M.sel, it = u.items.splice(+b.dataset.use, 1)[0], h = Math.round(u.max * ITEMS[it].heal);
-    u.hp = Math.min(u.max, u.hp + h); floatTxt(u, '+' + h, '#a8c890'); syncRoster(); finishUnit(u);
+    var u = M.sel, it = u.items.splice(+b.dataset.use, 1)[0], h = Math.round(u.max * (ITEMS[it].heal || 0)), mp = Math.round(u.g.mpMax * (ITEMS[it].mp || 0));
+    if (h) { u.hp = Math.min(u.max, u.hp + h); floatTxt(u, '+' + h, '#a8c890'); } if (mp) { u.mp = Math.min(u.g.mpMax, u.mp + mp); floatTxt({ x: u.x, y: u.y - .5 }, 'MP +' + mp, '#9aaee0'); } syncRoster(); finishUnit(u);
   });
 
   // 測試用：我方自動行動一回合（簡單的 AI，跟敵軍一樣找最好打的目標）

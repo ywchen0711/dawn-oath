@@ -70,9 +70,9 @@ const log = [];
 const t0 = Date.now();
 for (let guard = 0; guard < 400; guard++) {
   const s = await ev(() => ({ res: !!document.querySelector('.sres'), next: !!document.querySelector('[data-a=next]'), retry: !!document.querySelector('[data-a=retry]'), prep: !!document.querySelector('.sprep'), ch: Sango.SLG.state() && Sango.SLG.state().ch, turn: Sango.SLG.state() && Sango.SLG.state().turn, done: !!document.querySelector('.sres') && !document.querySelector('[data-a=next]') && !document.querySelector('[data-a=retry]') }));
-  if (s.done) { log.push({ ch: s.ch, r: 'win', turn: s.turn }); break; }
+  if (s.done) { log.push({ ch: s.ch, r: 'win', turn: s.turn, grow: await ev(() => Sango.SLG.save().roster.map(r => r.id + ' ' + Object.keys(r.s8).map(k => k + (r.s8[k] - r.base[k] ? '+' + (r.s8[k] - r.base[k]) : '')).filter(x => x.includes('+')).join(',') + ' wp' + Math.round(r.wp)).join(' | ')) }); break; }
   if (s.prep) { await page.click('[data-a=deploy]'); await wait(30); continue; }
-  if (s.next) { log.push({ ch: s.ch, r: 'win', turn: s.turn, alive: await ev(() => Sango.SLG.save().roster.map(r => r.id + ':' + r.lv).join(' ')) }); await page.click('[data-a=next]'); await wait(30); continue; }
+  if (s.next) { log.push({ ch: s.ch, r: 'win', turn: s.turn, alive: await ev(() => Sango.SLG.save().roster.map(r => r.id + ' ' + Object.keys(r.s8).map(k => k + (r.s8[k] - r.base[k] ? '+' + (r.s8[k] - r.base[k]) : '')).filter(x => x.includes('+')).join(',') + ' wp' + Math.round(r.wp)).join(' | ')) }); await page.click('[data-a=next]'); await wait(30); continue; }
   if (s.retry) { log.push({ ch: s.ch, r: 'lose', turn: s.turn, units: await ev(() => Sango.SLG.state().units.filter(u => u.hp > 0).map(u => (u.side ? 'E' : 'P') + u.id + '@' + u.x + ',' + u.y + ':' + Math.round(100 * u.hp / u.max)).join(' ')) }); if (log.filter(l => l.ch === s.ch && l.r === 'lose').length > tries) break; await page.click('[data-a=retry]'); await wait(30); continue; }
   if (s.turn > 40) { log.push({ ch: s.ch, r: 'lose', turn: s.turn, why: 'stall' }); if (log.filter(l => l.ch === s.ch && l.r === 'lose').length > tries) break; await ev(() => Sango.SLG.retryChapter()); continue; }
   await ev(() => Sango.SLG.botTurn()); await wait(10);

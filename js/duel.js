@@ -361,7 +361,7 @@
   GENS.push.apply(GENS, NEWG); GENS.push.apply(GENS, NEW2);
   GENS.forEach(function (x) { if (TROOP[x.id]) x.tp = TROOP[x.id]; if (!x.tb) { var t = (TR64[x.id] || 'yong,first').split(','); x.tb = t[0]; x.ts = t[1]; } });
   // 兵力：名氣大的武將帶的兵少一點，讓兩百人都有機會（數值由 tools/dueltune 跑出來）
-  function troops(x) { return Math.round((1400 + x.lead * 17 + x.str * 6) * TYPE[x.type].hp * (x.tp || 1)); }
+  function troops(x) { if (x.hpv) return Math.round(x.hpv); return Math.round((1400 + x.lead * 17 + x.str * 6) * TYPE[x.type].hp * (x.tp || 1)); }
   function spr(x) { return x.sp || TYPE[x.type].sprite; }
   if (typeof OGENS !== 'undefined') { GENS.length = 0; GENS.push.apply(GENS, OGENS); }
   var GBY = {}; GENS.forEach(function (g) { GBY[g.id] = g; });
@@ -578,14 +578,14 @@
       var foe = s === 0 ? Q.ai : Q.my, F = FORMS[side.form];
       side.team.forEach(function (m, i) {
         var x = m.g, ty = TYPE[x.type], md = modsFor(side, foe, m);
-        var tp = x.tp || 1, hp = troops(x) * md.hp; md.atk *= Math.sqrt(tp);
+        var tp = x.tp || 1, hp = troops(x) * md.hp; md.atk *= Math.sqrt(tp) * (x.wmul || 1);
         var p = F.pos[i], fx = s === 0 ? 10 - p[0] : 22 + p[0], fy = 9 + p[1] * (s === 0 ? 1 : 1);
         Q.units.push({
           g: x, side: s, slot: i, x: fx, y: fy, hx: fx, hy: fy, hp: hp, max: hp, md: md, ty: ty,
           range: ty.range * (x.type === 'bow' || x.type === 'str' ? md.range : 1),
           spd: (1.5 + x.agi / 70 + ty.spd) * md.spd, aCd: 1.3 - x.agi / 500, atkT: rnd(0, .6),
           moves: m.load.map(function (id) { return { m: MV[id], t: MV[id].cd * rnd(.12, .28) }; }),
-          st: {}, buf: [], shield: 0, target: null, face: s === 0 ? 1 : -1, anim: 0, lunge: 0, flash: 0, dmg: 0, dead: 0, mvAnim: 0,
+          ev: { pdmg: 0, mdmg: 0, heal: 0, heals: 0, hits: 0, crits: 0, dodges: 0, ptaken: 0, mtaken: 0, mpUsed: 0, casts: 0 }, st: {}, buf: [], shield: 0, target: null, face: s === 0 ? 1 : -1, anim: 0, lunge: 0, flash: 0, dmg: 0, dead: 0, mvAnim: 0,
           img: null,
         });
       });
@@ -627,10 +627,11 @@
     o = o || {};
     var def = t.g.lead * t.md.def * buf(t, 'def') * (stA(t, 'weak') ? .65 : 1);
     var d = amt * 100 / (55 + def * .7);
-    if (o.int) d = amt * 100 / (60 + (t.g.int * .35 + t.g.lead * .4) * t.md.def * (stA(t, 'weak') ? .7 : 1));
+    if (o.int) d = amt * 100 / (60 + (t.g.res != null ? t.g.res * .75 : t.g.int * .35 + t.g.lead * .4) * t.md.def * (stA(t, 'weak') ? .7 : 1));
     if (o.vs) for (var k in o.vs) if (k === 'low' ? t.hp < t.max * .35 : stA(t, k)) { d *= o.vs[k]; o.combo = 1; }
+    if (o.normal && a.g.skl != null && t.g.skl != null && Math.random() < Math.max(0, Math.min(.18, (t.g.agi - a.g.skl) / 400 + .03))) { Q.nums.push({ x: t.x, y: t.y - 1.6, txt: '閃避', t: 0, col: '#a8b8c8' }); if (t.ev) t.ev.dodges++; return 0; }
     if (a.tr) {
-      if (o.normal && t.tr && t.tr.evade && Math.random() < .15) { Q.nums.push({ x: t.x, y: t.y - 1.6, txt: '閃避', t: 0, col: '#a8b8c8' }); return 0; }
+      if (o.normal && t.tr && t.tr.evade && Math.random() < .15) { Q.nums.push({ x: t.x, y: t.y - 1.6, txt: '閃避', t: 0, col: '#a8b8c8' }); if (t.ev) t.ev.dodges++; return 0; }
       if (a.tr.execute && t.hp < t.max * .35) d *= 1.3;
       if (Q.units.some(function (v) { return v.hp > 0 && v.tr && v.tr.press && v.side !== a.side && dist(v, a) < 2.2; })) d *= .9;
     }
@@ -639,6 +640,7 @@
     if (t.shield > 0) { var ab = Math.min(t.shield, d); t.shield -= ab; d -= ab; }
     d = Math.max(1, Math.round(d));
     t.hp -= d; a.dmg += d; t.flash = .18;
+    if (a.ev && a !== t) { if (o.int) a.ev.mdmg += d; else a.ev.pdmg += d; if (!o.dot) a.ev.hits++; } if (t.ev && a !== t) { if (o.int) t.ev.mtaken += d; else t.ev.ptaken += d; }
     if (o.drain && a.hp > 0) { var dr = d * o.drain; a.hp = Math.min(a.max, a.hp + dr); }
     if (o.normal && a.tr && a.tr.drain && a.hp > 0) a.hp = Math.min(a.max, a.hp + d * .15);
     if (t.tr && t.tr.thorns && a.tr && a !== t && !o.dot && a.hp > 0) a.hp = Math.max(1, a.hp - d * .15);
@@ -936,6 +938,7 @@
   }
 
   // ════════════════ 施放招式 ════════════════
+  function mpCost(x) { return window.Oath && Oath.G ? Oath.G.mpCost(x) : 0; }
   function castable(u, x) {
     var fs = foesOf(u); if (!fs.length) return false;
     var n = nearest(u, fs), d = dist(u, n);
@@ -1021,7 +1024,7 @@
       case 'berserk': u.buf.push({ k: x.buff, t: x.dur * (x.t && x.t[tk] ? x.t[tk] : 1) }); if (FX) fxSelf(u, x, x.dur); stop(.08, 6); break;
       case 'rally': al.forEach(function (v) { v.buf.push({ k: x.buff, t: x.dur }); }); if (FX) fxTeam(u, al, x); break;
       case 'guard': al.forEach(function (v) { v.buf.push({ k: x.buff, t: x.dur }); if (x.shield) v.shield += v.max * x.shield; }); if (FX) fxTeam(u, al, x); break;
-      case 'heal': al.slice().sort(function (a, b) { return a.hp / a.max - b.hp / b.max; }).slice(0, 3).forEach(function (v) { var h = v.max * x.pow; v.hp = Math.min(v.max, v.hp + h); Q.nums.push({ x: v.x, y: v.y - 1.3, v: '+' + Math.round(h), t: 0, col: '#a8c890' }); }); if (FX) fxTeam(u, al.slice().sort(function (a, b) { return a.hp / a.max - b.hp / b.max; }).slice(0, 3), x); break;
+      case 'heal': al.slice().sort(function (a, b) { return a.hp / a.max - b.hp / b.max; }).slice(0, 3).forEach(function (v) { var h = v.max * x.pow; u.ev.heal += Math.min(h, v.max - v.hp); u.ev.heals += 1 / 3; v.hp = Math.min(v.max, v.hp + h); Q.nums.push({ x: v.x, y: v.y - 1.3, v: '+' + Math.round(h), t: 0, col: '#a8c890' }); }); if (FX) fxTeam(u, al.slice().sort(function (a, b) { return a.hp / a.max - b.hp / b.max; }).slice(0, 3), x); break;
       case 'selfheal': { var h2 = u.max * x.pow; u.hp = Math.min(u.max, u.hp + h2); u.st.burn = 0; Q.nums.push({ x: u.x, y: u.y - 1.3, v: '+' + Math.round(h2), t: 0, col: '#a8c890' }); if (x.buff) u.buf.push({ k: x.buff, t: x.dur }); if (FX) fxSelf(u, x, x.dur || 1.5); break; }
       case 'taunt': fs.forEach(function (v) { if (dist(u, v) <= x.r) { v.taunt = u; v.tauntT = x.dur; } }); u.buf.push({ k: x.buff, t: x.dur }); if (FX) { fxRoar(u, { cd: 14 }); fxSelf(u, x, x.dur); } break;
       case 'confuse': { var cc = c; fs.forEach(function (v) { if (dist(v, cc) <= x.r) { v.st.confuse = x.dur * (u.tr.strategist ? 1.3 : 1) * (v.tr && v.tr.steady ? .5 : 1); Q.nums.push({ x: v.x, y: v.y - 1.6, txt: '混亂', t: 0, col: '#a898c0' }); } }); if (FX) { V({ k: 'circle', x: cc.x, y: cc.y, r: x.r, col: '#9080a8', life: 1.2, rev: 1 }); fxFoes(u, fs.filter(function (v) { return dist(v, cc) <= x.r; }), x); } break; }
@@ -1198,8 +1201,8 @@
       // 招式冷卻
       var cdm = u.md.cd * (wind(u.side) ? .6 : 1) * facMod(u.side, 'cd');
       u.moves.forEach(function (m) { m.t -= dt / cdm; });
-      var ready = u.moves.filter(function (m) { return m.t <= 0 && castable(u, m.m); })[0];
-      if (ready) { cast(u, ready); ready.t = ready.m.cd; if (u.tr.genius) u.moves.forEach(function (m) { if (m !== ready) m.t -= 3; }); return; }
+      var ready = u.moves.filter(function (m) { return m.t <= 0 && (u.mp == null || u.mp >= mpCost(m.m)) && castable(u, m.m); })[0];
+      if (ready) { cast(u, ready); ready.t = ready.m.cd; u.ev.casts++; if (u.mp != null) { var mc = mpCost(ready.m); u.mp -= mc; u.ev.mpUsed += mc; } if (u.tr.genius) u.moves.forEach(function (m) { if (m !== ready) m.t -= 3; }); return; }
       // 選目標：被嘲諷就打嘲諷者；混亂時打自己人
       var conf = stA(u, 'confuse');
       var cand = conf ? alliesOf(u).filter(function (v) { return v !== u; }) : foesOf(u);
@@ -1223,7 +1226,7 @@
           var ranged = u.range > 2, amt = (u.g.type === 'str' ? u.g.int * .54 : u.g.str) * 1.25 * u.md.atk * buf(u, 'atk') * (ranged ? u.md.ranged : 1) * facMod(u.side, 'atk') * trAtk(u);
           if (ranged) Q.fx.push({ k: u.g.type === 'str' ? 'orb' : 'shot', x: u.x, y: u.y, x2: t.x, y2: t.y, t: 0, life: .22 });
           else u.lunge = .16;
-          var crit = Math.random() < u.g.agi / 900 + (u.tr.crit ? .12 : 0);
+          var crit = Math.random() < (u.g.skl != null ? u.g.skl : u.g.agi) / 900 + (u.g.wcrit || 0) + (u.tr.crit ? .12 : 0); if (crit) u.ev.crits++;
           var dn = hit(u, t, amt * (crit ? (u.tr.crit ? 2 : 1.7) : 1), { int: u.g.type === 'str', big: crit, knock: crit ? .35 : .15, normal: 1 });
           if (dn && t.hp > 0) {
             if (u.tr.double && Math.random() < .25) { hit(u, t, amt * .8, { int: u.g.type === 'str', knock: .1, normal: 1 }); Q.nums.push({ x: t.x, y: t.y - 2.1, txt: '連擊', t: 0, col: '#c8b070' }); }
@@ -1411,6 +1414,7 @@
         var bw = 34, by = sy - h * (img.foot || 1) - 8;
         g.fillStyle = 'rgba(16,12,8,.8)'; g.fillRect(sx - bw / 2 - 1, by - 1, bw + 2, 5);
         g.fillStyle = u.side === 0 ? '#7a9ab8' : '#b87a64'; g.fillRect(sx - bw / 2, by, bw * u.hp / u.max, 3);
+        if (u.mp != null && u.mpMax) { g.fillStyle = 'rgba(16,12,8,.8)'; g.fillRect(sx - bw / 2, by + 4, bw, 2); g.fillStyle = '#7a8ec8'; g.fillRect(sx - bw / 2, by + 4, bw * Math.max(0, u.mp) / u.mpMax, 2); }
         if (u.shield > 0) { g.fillStyle = '#c8c0a0'; g.fillRect(sx - bw / 2, by - 3, Math.min(bw, bw * u.shield / u.max * 3), 2); }
         g.font = 'bold 12px "Noto Serif TC", serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(16,12,8,.85)'; g.fillText(u.g.name, sx + 1, by - 5); g.fillStyle = '#e8dcb8'; g.fillText(u.g.name, sx, by - 6);
         var icons = []; if (stA(u, 'stun')) icons.push('#c8b870'); if (stA(u, 'burn')) icons.push('#c87a40'); if (stA(u, 'weak')) icons.push('#b08a70'); if (stA(u, 'slow')) icons.push('#8aa0b8'); if (stA(u, 'confuse')) icons.push('#a898c0');
@@ -1617,7 +1621,7 @@
     var ia = 0, ib = 0;
     Q.units.forEach(function (u) {
       var src = u.side === 0 ? opt.A[ia++] : opt.B[ib++];
-      u.ref = src.ref; u.hp = src.hp; u.max = src.max; u.kills = 0;
+      u.ref = src.ref; u.hp = src.hp; u.max = src.max; u.kills = 0; if (src.mp != null) { u.mp = src.mp; u.mpMax = src.mpMax; }
       u.x += u.side === 0 ? 2 : -2;
       if (opt.defSide === u.side && opt.defMul) u.md.def *= opt.defMul;
     });
@@ -1632,7 +1636,7 @@
   };
   function skirmEnd(w, timeout) {
     var sk = Q.skirm, res = { A: [], B: [], win: timeout ? null : w };
-    Q.units.forEach(function (u) { (u.side === 0 ? res.A : res.B).push({ ref: u.ref, hp: Math.max(0, Math.round(u.hp)), dmg: Math.round(u.dmg), kills: u.kills || 0 }); });
+    Q.units.forEach(function (u) { (u.side === 0 ? res.A : res.B).push({ ref: u.ref, hp: Math.max(0, Math.round(u.hp)), dmg: Math.round(u.dmg), kills: u.kills || 0, mp: u.mp, ev: Object.assign({ kills: u.kills || 0 }, u.ev) }); });
     Q.phase = 'skirmEnd'; ui();
     function done() { Q.skirm = null; Q.vfx = []; Q.parts = []; Q.dim = 0; if (!sk.opt.instant) { Q.open = false; $('duel').hidden = true; } sk.cb(res); }
     if (sk.opt.instant) Promise.resolve().then(done); else setTimeout(done, Du.fast ? 0 : 900);
