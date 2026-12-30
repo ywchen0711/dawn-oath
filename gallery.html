@@ -52,17 +52,17 @@
     <section class="story"><h2>故事</h2><div id="story"></div></section>
     <section><h2>種族</h2><div class="races" id="races"></div></section>
     <section><h2>全員</h2><canvas id="lineup"></canvas>
-      <p class="note">每人 32×40 點陣（騎乘者較高），地圖與交戰共用同一張小人。綠底是放大 6 倍；下面兩格是走路動作與面向左（敵方）的樣子。給建議時可以用編號，例如「#3 頭髮改黑色」。</p></section>
+      <p class="note">每人 64×80 精細點陣（騎乘者較寬），地圖與交戰共用同一張小人。綠底是放大 6 倍；下面兩格是走路動作與面向左（敵方）的樣子。給建議時可以用編號，例如「#3 頭髮改黑色」。</p></section>
     <section><h2>我方</h2><div class="cast" id="ally"></div></section>
     <section><h2>敵方</h2><div class="cast" id="enemy"></div></section>
   </div>
-  <script src="js/heroes.js?v=3"></script>
+  <script src="js/heroes.js?v=4"></script>
   <script src="js/cast.js?v=2"></script>
   <script>
     (function () {
       var O = window.Oath;
       function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-      function scaled(src, k, bgcol) { var c = document.createElement('canvas'); c.width = src.width * k; c.height = src.height * k; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; if (bgcol) { g.fillStyle = bgcol; g.fillRect(0, 0, c.width, c.height); } g.drawImage(src, 0, 0, c.width, c.height); return c; }
+      function scaled(src, k, bgcol) { k = k / (O.RES || 1); var c = document.createElement('canvas'); c.width = src.width * k; c.height = src.height * k; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; if (bgcol) { g.fillStyle = bgcol; g.fillRect(0, 0, c.width, c.height); } g.drawImage(src, 0, 0, c.width, c.height); return c; }
       document.getElementById('story').innerHTML = O.STORY.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
       var RN = {}; O.RACES.forEach(function (r) { RN[r.id] = r.name; });
       document.getElementById('races').innerHTML = O.RACES.map(function (r) { return '<div class="race"><b>' + r.name + '</b><br>' + esc(r.d) + '<i>' + esc(r.trait) + '</i></div>'; }).join('');
@@ -70,7 +70,7 @@
       var lu = document.getElementById('lineup'), K = 3, per = 38, n = O.CAST.length;
       lu.width = n * per * K + 20; lu.height = 46 * K; var lg = lu.getContext('2d'); lg.imageSmoothingEnabled = false;
       lg.fillStyle = '#5e6e44'; lg.fillRect(0, 0, lu.width, lu.height); lg.fillStyle = '#56663e'; for (var i = 0; i < lu.width; i += 18) lg.fillRect(i, (i * 7) % lu.height, 6, 3);
-      O.CAST.forEach(function (c, i) { var im = O.canvas(c.look, 0, c.side === 'enemy'); lg.fillStyle = 'rgba(0,0,0,.25)'; lg.beginPath(); lg.ellipse(10 + i * per * K + 16 * K, 44 * K, 9 * K, 2 * K, 0, 0, 6.3); lg.fill(); lg.drawImage(im, 10 + i * per * K - (im.width - 32) / 2 * K, 6 * K, im.width * K, 40 * K); lg.fillStyle = '#000'; lg.font = 'bold ' + (5 * K) + 'px serif'; lg.fillText('#' + c.no, 10 + i * per * K + 2, 7 * K); });
+      O.CAST.forEach(function (c, i) { var im = O.canvas(c.look, 0, c.side === 'enemy'); lg.fillStyle = 'rgba(0,0,0,.25)'; lg.beginPath(); lg.ellipse(10 + i * per * K + 16 * K, 44 * K, 9 * K, 2 * K, 0, 0, 6.3); lg.fill(); lg.drawImage(im, 10 + i * per * K - (im.width / (O.RES || 1) - 32) / 2 * K, 6 * K, im.width / (O.RES || 1) * K, 40 * K); lg.fillStyle = '#000'; lg.font = 'bold ' + (5 * K) + 'px serif'; lg.fillText('#' + c.no, 10 + i * per * K + 2, 7 * K); });
       ['ally', 'enemy'].forEach(function (side) {
         var box = document.getElementById(side);
         O.CAST.filter(function (c) { return c.side === side; }).forEach(function (c) {

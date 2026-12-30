@@ -16,7 +16,7 @@ await page.evaluate(async () => {
   await SL.startChapter(0); SL.deploy(); SL.fast = false;
 });
 await wait(1500);
-await page.evaluate(() => { const M = Sango.SLG.state(); M.units.filter(u => u.side === 0).forEach((u, i) => { u.x = u.px = [9, 8, 9][i]; u.y = u.py = [7, 8, 8][i]; }); });
+await page.evaluate(() => { const M = Sango.SLG.state(); M.units.filter(u => u.side === 0).forEach((u, i) => { u.x = u.px = [9, 8, 10][i]; u.y = u.py = [7, 7, 7][i]; }); });
 const zy = await page.evaluate(() => { const u = Sango.SLG.state().units.find(u => u.id === 'tia'); return [u.x, u.y]; });
 const box = await (await page.$('#slg-cv')).boundingBox();
 await page.mouse.click(box.x + (zy[0] + .5) * box.width / 24, box.y + (zy[1] + .5) * box.height / 13); await wait(300);

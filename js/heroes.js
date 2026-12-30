@@ -27,22 +27,44 @@
     }
   };
   Grid.prototype.line = function (x0, y0, x1, y1, c) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (var i = 0; i <= n; i++) this.px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
-  // 自動陰影（右下暗、左上亮）＋外框
+  // 細節（2 倍解析度）：座標用原本的格子單位，可以用 .5
+  Grid.prototype.f = function (x, y, c, flat) { (this.fine || (this.fine = [])).push([Math.round((x + this.ox) * 2), Math.round((y + this.oy) * 2), c, flat !== false]); };
+  Grid.prototype.fl = function (x0, y0, x1, y1, c, flat) { var n = Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2) || 1; for (var i = 0; i <= n; i++) this.f(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c, flat); };
+  Grid.prototype.fr = function (x, y, w, h, c, flat) { for (var j = 0; j < h * 2; j++) for (var i = 0; i < w * 2; i++) this.f(x + i / 2, y + j / 2, c, flat); };
+  // 收尾：2 倍平滑放大（EPX）→ 兩層陰影＋邊緣高光 → 細節 → 選色外框（亮面用深色同色系，暗面用黑褐）
   Grid.prototype.finish = function () {
-    var w = this.w, h = this.h, src = this.c.slice(), out = this.c.slice();
+    var w = this.w, h = this.h, W = w * 2, HH = h * 2, src = this.c, sf = this.flat;
+    function at(x, y) { return x < 0 || y < 0 || x >= w || y >= h ? null : src[y * w + x]; }
+    var c2 = new Array(W * HH).fill(null), f2 = new Array(W * HH).fill(false);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var c = src[y * w + x]; if (!c || this.flat[y * w + x]) continue;
-      var r = x + 1 < w ? src[y * w + x + 1] : null, d = y + 1 < h ? src[(y + 1) * w + x] : null, l = x > 0 ? src[y * w + x - 1] : null, u = y > 0 ? src[(y - 1) * w + x] : null;
-      if (r !== c || d !== c) out[y * w + x] = shade(c, -.2);
-      else if (l !== c && u !== c) out[y * w + x] = shade(c, .16);
+      var P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1), fl = sf[y * w + x];
+      var q = [P, P, P, P];
+      if (C === A && C !== D && A !== B) q[0] = A;
+      if (A === B && A !== C && B !== D) q[1] = B;
+      if (D === C && D !== B && C !== A) q[2] = C;
+      if (B === D && B !== A && D !== C) q[3] = D;
+      for (var k = 0; k < 4; k++) { var i2 = (y * 2 + (k >> 1)) * W + x * 2 + (k & 1); c2[i2] = q[k]; f2[i2] = q[k] === P ? fl : false; }
     }
+    function g2(x, y) { return x < 0 || y < 0 || x >= W || y >= HH ? null : c2[y * W + x]; }
+    var out = c2.slice(), HC = {};
+    function rgb(c) { return HC[c] || (HC[c] = hex(c)); }
+    function diff(a, b) { if (a === b) return false; if (!a || !b) return true; var p = rgb(a), q = rgb(b); return Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) > 48; }
+    for (var y2 = 0; y2 < HH; y2++) for (var x2 = 0; x2 < W; x2++) {
+      var c = c2[y2 * W + x2]; if (!c || f2[y2 * W + x2]) continue;
+      if (diff(g2(x2 + 1, y2), c) || diff(g2(x2, y2 + 1), c)) out[y2 * W + x2] = shade(c, -.24);
+      else if (g2(x2 + 2, y2) === null || g2(x2, y2 + 2) === null || g2(x2 + 1, y2 + 1) === null) out[y2 * W + x2] = shade(c, -.11);
+      else if (g2(x2 - 1, y2) === null || g2(x2, y2 - 1) === null) out[y2 * W + x2] = shade(c, .2);
+      else if (diff(g2(x2 - 1, y2), c) || diff(g2(x2, y2 - 1), c)) out[y2 * W + x2] = shade(c, .1);
+    }
+    (this.fine || []).forEach(function (p) { if (p[0] >= 0 && p[1] >= 0 && p[0] < W && p[1] < HH) out[p[1] * W + p[0]] = p[2] === null ? null : p[2]; });
     var fin = out.slice();
-    for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++) {
-      if (out[y2 * w + x2]) continue;
-      var n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { var xx = x2 + d[0], yy = y2 + d[1]; return xx >= 0 && yy >= 0 && xx < w && yy < h && out[yy * w + xx] && out[yy * w + xx] !== OUT; });
-      if (n4) fin[y2 * w + x2] = OUT;
+    for (var y3 = 0; y3 < HH; y3++) for (var x3 = 0; x3 < W; x3++) {
+      if (out[y3 * W + x3]) continue;
+      var nb = null, dark = false;
+      [[-1, 0, 1], [0, -1, 1], [1, 0, 0], [0, 1, 0]].forEach(function (d) { var xx = x3 + d[0], yy = y3 + d[1]; if (xx < 0 || yy < 0 || xx >= W || yy >= HH) return; var v = out[yy * W + xx]; if (v && v !== OUT) { if (d[2]) dark = true; if (!nb) nb = v; } });
+      if (nb) fin[y3 * W + x3] = dark ? OUT : shade(nb, -.62);
     }
-    this.c = fin; return this;
+    this.c = fin; this.w = W; this.h = HH; return this;
   };
   Grid.prototype.canvas = function (flip) {
     var cv = document.createElement('canvas'); cv.width = this.w; cv.height = this.h; var g = cv.getContext('2d');
@@ -206,6 +228,10 @@
     if (L.barding) { G.poly([[5, 12], [23, 12], [26, 18], [5, 18]], L.barding); G.rect(5, 18, 21, 1, shade(L.barding, .22)); G.poly([[24, 9], [29, 4], [30, 7], [27, 12]], L.barding); }
     G.rect(12, 10, 8, 2, L.saddle || '#4a3024'); G.rect(14, 12, 3, 4, L.saddle || '#4a3024');
     G.line(36, 6, 33, 5, '#3e2c22'); G.line(33, 5, 22, 8, '#3e2c22');
+    // 細部：眼睛反光、鬃毛髮絲、肌肉線、鼻孔
+    G.f(33, 2, '#e8e2d4'); G.f(33.5, 2.5, '#1a1410');
+    G.fl(28.5, -1, 23.5, 9.5, shade(mane, .32)); G.fl(26.5, 3, 21.5, 12, shade(mane, -.25)); G.fl(-1.5, 16, -4.5, 24, shade(mane, .3)); G.fl(1, 15.5, -2, 21, shade(mane, -.2));
+    G.fl(6, 15, 9, 14, shade(c, .2)); G.fl(13, 19.5, 21, 19.5, shade(c, -.14)); G.fl(31, 3, 28.5, 9, shade(c, .18)); G.f(37.5, 6, '#1a1410');
   }
   function griffin(G, L, f) {
     var c = L.horse || '#a8885a', wh = L.mane || '#d4ccb4', d = shade(c, -.22), beak = '#c8a040', claw = '#c4ac6a', dk = '#30281e';
@@ -230,6 +256,53 @@
     [[-4, -5, .9], [-3, -1, .75], [-1, 2, .6], [2, 5, .35], [6, 8, .15], [10, 11, 0]].forEach(function (p) { G.line(p[0] + 1, p[1] + k * p[2], p[0] + 6, p[1] - 3 + k * p[2], shade(wh, -.24)); });
     G.line(-5, -8 + k, 16, 12, shade(c, .12));
     G.rect(12, 10, 7, 2, L.saddle || '#4a3024'); G.rect(14, 12, 3, 3, L.saddle || '#4a3024');
+    // 細部：胸前鱗狀羽毛、眼睛反光、喙的亮面
+    for (var ry = 0; ry < 4; ry++) for (var rx = 0; rx < 3; rx++) { var X = 22 + rx * 1.5 + ry * .5, Y = 13 + ry * 2; G.f(X, Y, shade(wh, -.2)); G.f(X + .5, Y + .5, shade(wh, -.2)); G.f(X + 1, Y, shade(wh, -.2)); }
+    G.f(32, 2, '#f0e8c8'); G.fl(34.5, 3, 37.5, 3.5, shade(beak, .35)); G.fl(10, 21, 10, 26, shade(c, .18)); G.fl(5.5, 21, 5.5, 27, shade(d, .14));
+  }
+  // 2 倍解析度的細部：眼睛、嘴、頭髮光澤、衣服皺褶、金屬鉚釘
+  function mix(a, b, t) { var x = hex(a), y = hex(b); return toHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t); }
+  function detail(G, L, dy, f, mounted) {
+    var sk = L.skin, hc = L.hair, st = L.hairStyle, ey = L.eye || '#2a2430', m = L.main, mt = L.metal || '#8a8e96';
+    var helm = st === 'helm' || st === 'helmPlume' || st === 'crownHelm', oy0 = G.oy; G.oy += dy;
+    // 眼睛：2×3 的瞳孔＋反光；女性加睫毛
+    if (!L.glasses) {
+      G.fr(18, 7, 1, 2, sk); G.fr(18, 7, 1, 1.5, '#1e1a22'); G.f(18.5, 8, ey); G.f(18, 7, '#e8e2d4');
+      if (L.sex === 'F') { G.f(19, 7, '#1e1a22'); G.f(19.5, 6.5, '#1e1a22'); }
+      if (!helm && st !== 'hood' && hc) G.fl(17.5, 6.5, 19, 6.5, shade(hc, -.3));
+    } else { G.f(17.5, 7, '#cfd8d4'); G.f(19, 7.5, '#cfd8d4'); }
+    // 嘴
+    if (!L.beard && !L.mask) { G.fr(19, 10, 1, 1, sk); G.fl(18.5, 10.5, 19.5, 10.5, shade(sk, -.32)); }
+    if (L.beard) { G.fl(16, 10, 16, 11.5, shade(L.beard, .22)); G.fl(18, 10.5, 18, 12, shade(L.beard, -.2)); G.fl(18.5, 10, 19.5, 10, shade(L.beard, -.35)); }
+    // 腮紅、鼻影
+    if (L.sex === 'F') { G.f(17, 9.5, mix(sk, '#c87a6a', .4)); G.f(17.5, 9.5, mix(sk, '#c87a6a', .25)); }
+    G.f(20, 9.5, shade(sk, -.16));
+    // 耳朵（人類）
+    if (!helm && st !== 'hood' && !L.ears) { G.f(14, 8.5, shade(sk, -.2)); G.f(14, 9, shade(sk, -.12)); }
+    // 頭髮：光澤帶＋髮絲
+    if (hc && !helm && st !== 'hood' && st !== 'bald') {
+      G.fl(14, 4.5, 16.5, 4.5, shade(hc, .3)); G.fl(13, 5.5, 14, 5, shade(hc, .2));
+      G.f(15.5, 6.5, shade(hc, -.22)); G.f(17, 6, shade(hc, -.22)); G.f(13, 7, shade(hc, -.2)); G.f(13.5, 8, shade(hc, -.2));
+      if (st === 'long' || st === 'pony') { G.fl(11, 10, 11, 16, shade(hc, .18)); G.fl(12, 11, 12.5, 17, shade(hc, -.18)); }
+    }
+    if (helm) { G.fl(13, 3.5, 18, 3.5, shade(mt, .4)); G.fl(12, 5, 12, 10, shade(mt, .25)); G.f(12, 11, shade(mt, .45)); G.f(19.5, 6.5, shade(mt, .45)); G.f(16, 4.5, shade(mt, .5)); }
+    if (st === 'hood') { var hd = L.hood || m; G.fl(12, 5, 12, 11, shade(hd, .18)); G.fl(13.5, 4, 18, 4, shade(hd, .22)); G.fl(13, 7, 13, 12, shade(hd, -.28)); }
+    // 身體
+    var a = L.armor;
+    if (a === 'plate') { G.fl(11, 13, 20.5, 13, shade(mt, .38)); G.f(11.5, 14.5, shade(mt, .5)); G.f(20, 14.5, shade(mt, .5)); G.f(11.5, 19.5, shade(mt, .4)); G.f(20, 19.5, shade(mt, .4)); G.fl(16, 15, 16, 18.5, shade(m, .3)); G.fl(12, 18.5, 19.5, 18.5, shade(m, -.22)); }
+    else if (a === 'robe' || a === 'dress') {
+      var hem = a === 'robe' ? 29 : 27;
+      G.fl(13, 21, 12, hem - 1.5, shade(m, -.16)); G.fl(19, 21, 20, hem - 1.5, shade(m, -.16)); G.fl(14, 22, 13.5, hem - 2, shade(m, .1));
+      for (var i = 0; i < 6; i++) G.f(11 + i * 2, hem - .5, shade(L.sub || m, .3));
+      G.fl(15, 14, 15, 18, shade(L.sub || m, .2)); G.fl(16.5, 14, 16.5, 18, shade(L.sub || m, -.2));
+    } else if (a === 'bare') { G.fl(13, 15, 15, 15, shade(sk, -.2)); G.fl(16.5, 15, 18.5, 15, shade(sk, -.2)); G.f(16, 17, shade(sk, -.2)); G.f(16, 18, shade(sk, -.2)); }
+    else { G.fl(13.5, 16, 13.5, 18.5, shade(m, -.16)); G.fl(18.5, 16, 18.5, 18.5, shade(m, -.16)); G.fl(12, 14.5, 19.5, 14.5, shade(L.sub || m, -.25)); }
+    if (a !== 'robe' && a !== 'dress' && a !== 'plate') { var bk = a === 'bare' ? 15 : 16; G.fr(bk - .5, 19, 1.5, 1, '#c8b070'); G.f(bk - .5, 19, '#e8d8a0'); }
+    // 腿與靴
+    if (!mounted && a !== 'robe') { var b = L.boots || '#4a3628', bx = f ? 18 : 17, bb = f ? 12 : 13; if (a !== 'dress') { G.fl(bx, 26, bx + 2.5, 26, shade(b, .3)); G.fl(bb, 26, bb + 2.5, 26, shade(b, .1)); G.f(bx + .5, 23, shade(L.pants || shade(m, -.3), .22)); } }
+    if (L.cape) { G.fl(10, 17, 9, 26, shade(L.cape, -.2)); G.fl(11.5, 16, 11, 26, shade(L.cape, .16)); }
+    if (L.shield) { G.fl(10, 15, 13.5, 15, shade(L.shield, .35)); G.fl(10, 15, 10, 21.5, shade(L.shield, .2)); G.f(11.5, 18, '#ecd890'); }
+    G.oy = oy0;
   }
   // 畫一位角色：frame 0 站立、1 走路
   H.paint = function (L, frame) {
@@ -248,8 +321,9 @@
     weapon(G, L, dy, f, hand);
     // 手要蓋在武器柄上
     if (L.weapon !== 'bow') G.rect(hand[0] - 1, hand[1] + dy, 2, 2, L.glove || L.skin);
+    detail(G, L, dy, f, mounted);
     return G.finish();
   };
   H.canvas = function (L, frame, flip) { return H.paint(L, frame).canvas(flip); };
-  H.shade = shade;
+  H.shade = shade; H.RES = 2;
 })();

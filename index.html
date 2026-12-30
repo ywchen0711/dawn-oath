@@ -33,11 +33,11 @@
   <script src="js/sprites.js?v=1"></script>
   <script src="js/spriteimg.js?v=1"></script>
   <script src="js/sound.js?v=1"></script>
-  <script src="js/heroes.js?v=3"></script>
+  <script src="js/heroes.js?v=4"></script>
   <script src="js/cast.js?v=2"></script>
   <script src="js/units.js?v=2"></script>
-  <script src="js/duel.js?v=2"></script>
-  <script src="js/slg.js?v=2"></script>
+  <script src="js/duel.js?v=3"></script>
+  <script src="js/slg.js?v=3"></script>
   <script>
     (function () {
       var S = window.Sango, O = window.Oath;
@@ -45,7 +45,7 @@
       var c = document.getElementById('title-art'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       var ids = ['valen', 'rowan', 'graham', 'tia', 'mire', 'sila', 'liun'], x = 10;
       ids.forEach(function (id) {
-        var L = O.CAST.filter(function (q) { return q.id === id; })[0].look, im = O.canvas(L, 0, false), sc = 3;
+        var L = O.CAST.filter(function (q) { return q.id === id; })[0].look, im = O.canvas(L, 0, false), sc = 3 / (O.RES || 1);
         g.drawImage(im, x, 150 - im.height * sc, im.width * sc, im.height * sc); x += im.width * sc - 8;
       });
     })();
