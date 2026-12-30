@@ -1,3 +1,54 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><title>晨曦誓約</title><meta http-equiv="refresh" content="0; url=gallery.html"></head>
-<body style="background:#15120f;color:#e4dac4;font-family:serif;text-align:center;padding:40px">製作中……<a href="gallery.html" style="color:#c8a050">角色畫廊</a></body></html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>晨曦誓約</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <style>
+    #title { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; background: radial-gradient(ellipse at 50% 40%, #232a3a 0%, #14121a 75%); }
+    #title h1 { font-family: "Noto Serif TC", serif; font-size: 50px; letter-spacing: 10px; margin: 0; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+    #title .en { color: #8a8aa0; letter-spacing: 4px; font-size: 13px; margin-top: -10px; }
+    #title .sub { color: #b8b0a0; margin: 0; max-width: 660px; line-height: 1.8; }
+    #title-art { image-rendering: pixelated; }
+    #title .modes { display: flex; flex-direction: column; gap: 10px; }
+    #title .modes button, #title .modes a { font-size: 20px; padding: 10px 26px; min-width: 300px; color: var(--gold); text-decoration: none; display: block; }
+    #title .modes a { font-size: 15px; color: #a8a090; background: none; border: none; }
+    #title .modes small { display: block; font-size: 13px; color: #a89c80; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <section id="title">
+    <canvas id="title-art" width="760" height="150"></canvas>
+    <h1>晨曦誓約</h1>
+    <div class="en">OATH OF DAWN</div>
+    <p class="sub">王都陷落的那一夜，王女緹雅帶著手背上的「晨曦誓約」逃出城外。<br>集結人類、羽族、獸族、龍裔與森精的夥伴，奪回被黑曜帝國奪走的一切。</p>
+    <div class="modes">
+      <button id="btn-slg">⚔ 開始戰役<small>第一章　王都陷落（試玩）</small></button>
+      <a href="gallery.html">角色畫廊 →</a>
+    </div>
+  </section>
+  <script>window.Sango = {};</script>
+  <script src="js/sprites.js?v=1"></script>
+  <script src="js/spriteimg.js?v=1"></script>
+  <script src="js/sound.js?v=1"></script>
+  <script src="js/heroes.js?v=3"></script>
+  <script src="js/cast.js?v=2"></script>
+  <script src="js/units.js?v=2"></script>
+  <script src="js/duel.js?v=2"></script>
+  <script src="js/slg.js?v=2"></script>
+  <script>
+    (function () {
+      var S = window.Sango, O = window.Oath;
+      document.getElementById('btn-slg').onclick = function () { S.SLG.open(); };
+      var c = document.getElementById('title-art'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      var ids = ['valen', 'rowan', 'graham', 'tia', 'mire', 'sila', 'liun'], x = 10;
+      ids.forEach(function (id) {
+        var L = O.CAST.filter(function (q) { return q.id === id; })[0].look, im = O.canvas(L, 0, false), sc = 3;
+        g.drawImage(im, x, 150 - im.height * sc, im.width * sc, im.height * sc); x += im.width * sc - 8;
+      });
+    })();
+  </script>
+</body>
+</html>
