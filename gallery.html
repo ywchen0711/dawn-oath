@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>晨曦誓約・角色畫廊</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { --gold: #c8a050; --fg: #e4dac4; --muted: #a49a84; --card: #221d18; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #15120f; color: var(--fg); font-family: "Noto Serif TC", "Microsoft JhengHei", serif; }
+    header { text-align: center; padding: 28px 16px 8px; }
+    h1 { color: var(--gold); letter-spacing: 8px; margin: 0; font-size: 40px; text-shadow: 3px 3px 0 #000; }
+    .en { color: var(--muted); letter-spacing: 3px; font-size: 13px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; }
+    section { margin-top: 26px; }
+    h2 { color: var(--gold); border-bottom: 2px solid #3a3026; padding-bottom: 6px; font-size: 22px; }
+    .story p { line-height: 1.9; margin: 8px 0; }
+    .races { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .race { background: var(--card); border: 2px solid #000; box-shadow: 0 0 0 1px #3a3026 inset; padding: 10px 12px; font-size: 14px; line-height: 1.6; }
+    .race b { color: var(--gold); font-size: 17px; }
+    .race i { display: block; font-style: normal; color: #b8c49a; margin-top: 4px; }
+    #lineup { display: block; margin: 10px auto; image-rendering: pixelated; width: 100%; max-width: 1180px; border: 2px solid #000; }
+    .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+    .card { display: flex; gap: 12px; background: var(--card); border: 2px solid #000; box-shadow: 0 0 0 1px #3a3026 inset; padding: 10px; }
+    .card.enemy { box-shadow: 0 0 0 1px #5a2e2e inset; }
+    .spr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .spr canvas { image-rendering: pixelated; background: #5e6e44; border: 2px solid #000; }
+    .spr .row { display: flex; gap: 4px; }
+    .spr .row canvas { background: #3a3228; }
+    .info { font-size: 14px; line-height: 1.6; }
+    .info h3 { margin: 0; color: var(--gold); font-size: 19px; }
+    .info h3 small { color: var(--muted); font-size: 12px; font-weight: normal; margin-left: 6px; }
+    .no { display: inline-block; background: #000; color: var(--gold); font-size: 12px; padding: 0 6px; margin-right: 6px; vertical-align: 3px; }
+    .tags span { display: inline-block; font-size: 12px; padding: 0 6px; margin: 2px 4px 2px 0; background: #3a3026; border: 1px solid #000; }
+    .tags .r { color: #b8c49a; } .tags .c { color: #d8b880; } .tags .e { color: #d89a8a; }
+    .info p { margin: 4px 0; }
+    .info .pers { color: var(--muted); font-size: 13px; }
+    .pal { display: flex; gap: 2px; margin-top: 4px; }
+    .pal i { width: 12px; height: 12px; border: 1px solid #000; }
+    .note { color: var(--muted); font-size: 13px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>晨曦誓約</h1>
+    <div class="en">OATH OF DAWN · 角色畫廊（美術草稿，請給建議）</div>
+  </header>
+  <div class="wrap">
+    <section class="story"><h2>故事</h2><div id="story"></div></section>
+    <section><h2>種族</h2><div class="races" id="races"></div></section>
+    <section><h2>全員</h2><canvas id="lineup"></canvas>
+      <p class="note">每人 32×40 點陣（騎乘者較高），地圖與交戰共用同一張小人。綠底是放大 6 倍；下面兩格是走路動作與面向左（敵方）的樣子。給建議時可以用編號，例如「#3 頭髮改黑色」。</p></section>
+    <section><h2>我方</h2><div class="cast" id="ally"></div></section>
+    <section><h2>敵方</h2><div class="cast" id="enemy"></div></section>
+  </div>
+  <script src="js/heroes.js?v=1"></script>
+  <script src="js/cast.js?v=1"></script>
+  <script>
+    (function () {
+      var O = window.Oath;
+      function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function scaled(src, k, bgcol) { var c = document.createElement('canvas'); c.width = src.width * k; c.height = src.height * k; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; if (bgcol) { g.fillStyle = bgcol; g.fillRect(0, 0, c.width, c.height); } g.drawImage(src, 0, 0, c.width, c.height); return c; }
+      document.getElementById('story').innerHTML = O.STORY.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+      var RN = {}; O.RACES.forEach(function (r) { RN[r.id] = r.name; });
+      document.getElementById('races').innerHTML = O.RACES.map(function (r) { return '<div class="race"><b>' + r.name + '</b><br>' + esc(r.d) + '<i>' + esc(r.trait) + '</i></div>'; }).join('');
+      // 全員一排（站在草地上）
+      var lu = document.getElementById('lineup'), K = 3, per = 34, n = O.CAST.length;
+      lu.width = n * per * K + 20; lu.height = 46 * K; var lg = lu.getContext('2d'); lg.imageSmoothingEnabled = false;
+      lg.fillStyle = '#5e6e44'; lg.fillRect(0, 0, lu.width, lu.height); lg.fillStyle = '#56663e'; for (var i = 0; i < lu.width; i += 18) lg.fillRect(i, (i * 7) % lu.height, 6, 3);
+      O.CAST.forEach(function (c, i) { var im = O.canvas(c.look, 0, c.side === 'enemy'); lg.fillStyle = 'rgba(0,0,0,.25)'; lg.beginPath(); lg.ellipse(10 + i * per * K + 16 * K, 44 * K, 9 * K, 2 * K, 0, 0, 6.3); lg.fill(); lg.drawImage(im, 10 + i * per * K, 6 * K, 32 * K, 40 * K); lg.fillStyle = '#000'; lg.font = 'bold ' + (5 * K) + 'px serif'; lg.fillText('#' + c.no, 10 + i * per * K + 2, 7 * K); });
+      ['ally', 'enemy'].forEach(function (side) {
+        var box = document.getElementById(side);
+        O.CAST.filter(function (c) { return c.side === side; }).forEach(function (c) {
+          var card = document.createElement('div'); card.className = 'card ' + side;
+          var L = c.look, cols = ['skin', 'hair', 'main', 'sub', 'cape', 'metal', 'wing', 'fur', 'horse'].filter(function (k) { return L[k]; }).map(function (k) { return '<i title="' + k + ' ' + L[k] + '" style="background:' + L[k] + '"></i>'; }).join('');
+          card.innerHTML = '<div class="spr"></div><div class="info"><h3><span class="no">#' + c.no + '</span>' + esc(c.name) + '<small>' + esc(c.en) + '</small></h3>' +
+            '<div class="tags"><span class="r">' + RN[c.race] + '</span><span class="c">' + esc(c.cls) + '</span>' + (c.promo ? '<span>轉職：' + esc(c.promo) + '</span>' : '') + '<span>' + esc(c.age) + (typeof c.age === 'number' ? ' 歲' : '') + '</span>' + (side === 'enemy' ? '<span class="e">敵方</span>' : '') + '</div>' +
+            '<p>' + esc(c.bio) + '</p><p class="pers">個性：' + esc(c.personality) + '</p><div class="pal">' + cols + '</div></div>';
+          var spr = card.querySelector('.spr');
+          var big = scaled(O.canvas(L, 0, false), 6); spr.appendChild(big);
+          var f0 = O.canvas(L, 0, false), f1 = O.canvas(L, 1, false), t = 0;
+          setInterval(function () { t ^= 1; var g = big.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, big.width, big.height); g.drawImage(t ? f1 : f0, 0, 0, big.width, big.height); }, 420);
+          var row = document.createElement('div'); row.className = 'row'; row.appendChild(scaled(f1, 3)); row.appendChild(scaled(O.canvas(L, 0, true), 3)); spr.appendChild(row);
+          box.appendChild(card);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
