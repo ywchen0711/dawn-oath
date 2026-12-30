@@ -12,6 +12,9 @@
     #title .en { color: #8a8aa0; letter-spacing: 4px; font-size: 13px; margin-top: -10px; }
     #title .sub { color: #b8b0a0; margin: 0; max-width: 660px; line-height: 1.8; }
     #title-art { image-rendering: pixelated; }
+    #title-3d { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+    #title.t3d { position: relative; z-index: 1; background: linear-gradient(to bottom, rgba(16,14,20,0) 0%, rgba(16,14,20,0) 38%, rgba(16,14,20,.78) 62%, rgba(16,14,20,.9) 100%); justify-content: flex-end; padding-bottom: 7vh; }
+    #title.t3d #title-art { display: none; }
     #title .modes { display: flex; flex-direction: column; gap: 10px; }
     #title .modes button, #title .modes a { font-size: 20px; padding: 10px 26px; min-width: 300px; color: var(--gold); text-decoration: none; display: block; }
     #title .modes a { font-size: 15px; color: #a8a090; background: none; border: none; }
@@ -20,13 +23,13 @@
 </head>
 <body>
   <section id="title">
-    <canvas id="title-art" width="760" height="150"></canvas>
+    <canvas id="title-art" width="1520" height="300" style="width:760px;max-width:100%;height:auto"></canvas>
     <h1>晨曦誓約</h1>
     <div class="en">OATH OF DAWN</div>
     <p class="sub">王都陷落的那一夜，王女緹雅帶著手背上的「晨曦誓約」逃出城外。<br>集結人類、羽族、獸族、龍裔與森精的夥伴，奪回被黑曜帝國奪走的一切。</p>
     <div class="modes">
       <button id="btn-slg">⚔ 開始戰役<small>第一章～第二章（製作中）</small></button>
-      <a href="gallery.html">角色畫廊 →</a>
+      <a href="gallery3d.html">角色畫廊 →</a>
     </div>
   </section>
   <script>window.Sango = {};</script>
@@ -38,20 +41,29 @@
   <script src="js/units.js?v=4"></script>
   <script src="js/growth.js?v=2"></script>
   <script src="js/props.js?v=1"></script>
-  <script src="js/duel.js?v=5"></script>
+  <script src="js/duel.js?v=6"></script>
   <script src="js/vendor/three.min.js"></script>
-  <script>window.Oath = window.Oath || {}; try { if (localStorage.getItem('oath-3d') === '0') window.Oath.view3d = false; } catch (e) { /* 無 */ }</script>
-  <script src="js/brick3d.js?v=3"></script>
+  <script>window.Oath = window.Oath || {}; try { if (localStorage.getItem('oath-3d') === '0') window.Oath.view3d = false; if (localStorage.getItem('oath-cam') === '0') window.Oath.camAuto = false; } catch (e) { /* 無 */ }</script>
+  <script src="js/brick3d.js?v=4"></script>
   <script src="js/brick3d-map.js?v=2"></script>
-  <script src="js/duel3d.js?v=1"></script>
-  <script src="js/slg3d.js?v=1"></script>
-  <script src="js/slg.js?v=6"></script>
+  <script src="js/duel3d.js?v=2"></script>
+  <script src="js/slg3d.js?v=2"></script>
+  <script src="js/title3d.js?v=1"></script>
+  <script src="js/slg.js?v=7"></script>
   <script>
     (function () {
       var S = window.Sango, O = window.Oath;
       document.getElementById('btn-slg').onclick = function () { S.SLG.open(); };
+      if (O.Title3D && O.Title3D.start(document.getElementById('title'))) return;
       var c = document.getElementById('title-art'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       var ids = ['valen', 'rowan', 'graham', 'tia', 'mire', 'sila', 'liun'], x = 10;
+      if (O.B3 && O.B3.canSnap && O.B3.canSnap()) {
+        g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = true; c.style.imageRendering = 'auto';
+        var n = ids.length, cw = c.width / n;
+        ids.forEach(function (id, i) { var L = O.CAST.filter(function (q) { return q.id === id; })[0].look, h = c.height, w = Math.round(cw * 1.5), im = O.B3.snap(L, { w: w, h: h, mode: 'body', angle: .35 }); if (im) g.drawImage(im, i * cw + cw / 2 - w / 2, 0, w, h); });
+        return;
+      }
+      g.scale(2, 2);
       ids.forEach(function (id) {
         var L = O.CAST.filter(function (q) { return q.id === id; })[0].look, im = O.canvas(L, 0, false), sc = 3 / (O.RES || 1);
         g.drawImage(im, x, 150 - im.height * sc, im.width * sc, im.height * sc); x += im.width * sc - 8;

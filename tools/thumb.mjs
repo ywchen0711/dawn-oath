@@ -11,15 +11,14 @@ page.on('request', r => { const u = new URL(r.url()); if (u.host !== 'local.test
 const wait = ms => new Promise(r => setTimeout(r, ms));
 await page.goto('http://local.test/index.html'); await wait(700);
 if (process.argv[3]) await page.screenshot({ path: process.argv[3] });
-await page.evaluate(async () => {
+await page.evaluate(async (ch) => {
   localStorage.clear(); const SL = Sango.SLG; SL.fast = true; SL.open(); SL.newGame('casual');
-  await SL.startChapter(0); SL.deploy(); SL.fast = false;
-});
+  await SL.startChapter(ch); SL.deploy(); SL.fast = false;
+}, +(process.env.CH || 0));
 await wait(1500);
-await page.evaluate(() => { const M = Sango.SLG.state(); M.units.filter(u => u.side === 0).forEach((u, i) => { u.x = u.px = [9, 8, 10][i]; u.y = u.py = [7, 7, 7][i]; }); });
-const zy = await page.evaluate(() => { const u = Sango.SLG.state().units.find(u => u.id === 'tia'); return [u.x, u.y]; });
+const zy = await page.evaluate(() => { const u = Sango.SLG.state().units.find(u => u.id === 'tia'); return Oath.S3 && Oath.S3.on() ? Oath.S3.project(u.x, u.y, null) : [(u.x + .5) * 40, (u.y + .5) * 40]; });
 const box = await (await page.$('#slg-cv')).boundingBox();
-await page.mouse.click(box.x + (zy[0] + .5) * box.width / 24, box.y + (zy[1] + .5) * box.height / 13); await wait(300);
+await page.mouse.click(box.x + zy[0] / 960 * box.width, box.y + zy[1] / 520 * box.height); await wait(2200);
 await page.evaluate(() => { document.getElementById('slg-info').innerHTML = ''; });
 await page.screenshot({ path: process.argv[2], type: 'jpeg', quality: 88 });
 await b.close();

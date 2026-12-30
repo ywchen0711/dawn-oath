@@ -352,6 +352,7 @@
   function portrait(id) {
     var key = 'p|' + id; if (imgCache[key]) return imgCache[key];
     var b; try { b = baseDef(id); } catch (e) { return ''; }
+    var B3 = window.Oath.B3; if (B3 && B3.canSnap && B3.canSnap()) { var sn = B3.snap(b.look, { w: 96, h: 96, mode: 'head', yellow: !!window.Oath.yellowSkin, bg: '#3a3428' }); if (sn) return (imgCache[key] = sn.toDataURL()); }
     var im = window.Oath.canvas(b.look, 0, false), RS = window.Oath.RES || 1, mounted = im.width > 32 * RS, c = document.createElement('canvas'); c.width = c.height = 48; var gg = c.getContext('2d'); gg.imageSmoothingEnabled = false;
     gg.fillStyle = '#2a241c'; gg.fillRect(0, 0, 48, 48);
     gg.drawImage(im, (mounted ? 18 : 8) * RS, (mounted ? 0 : 9) * RS, 20 * RS, 20 * RS, 2, 2, 44, 44);
@@ -430,7 +431,7 @@
     if (!M) return '';
     var o = M.obj, tt = o.type === 'defend' ? '　（' + Math.min(M.turn, o.turns) + ' / ' + o.turns + ' 回合）' : '';
     return '<div id="slg-top"><b>' + esc(M.chName) + '</b>' + (M.turn ? '<span>第 ' + M.turn + ' 回合・' + (M.phase === 0 ? '我方' : '敵方') + '</span>' : '<span>出陣準備</span>') + '<span class="obj">🎯 ' + esc(o.txt) + tt + '</span></div>' +
-      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="v3d">畫面：' + (window.Oath.view3d === false ? '2D' : '3D') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
+      '<div id="slg-btns"><button data-a="end"' + (M.phase !== 0 || M.busy ? ' disabled' : '') + '>結束回合</button><button data-a="anim">戰鬥動畫：' + (SV.anim ? '開' : '關') + '</button><button data-a="cam">鏡頭：' + (window.Oath.camAuto === false ? '全景' : '自動') + '</button><button data-a="v3d">畫面：' + (window.Oath.view3d === false ? '2D' : '3D') + '</button><button data-a="spd">速度 ×' + SV.speed + '</button><button data-a="menu">選單</button></div>';
   }
   var uiExtra = '', infoHtml = '';
   function render() { var u = $('slg-ui'); if (!u) return; u.innerHTML = hud() + '<div id="slg-info">' + infoHtml + '</div>' + uiExtra + talkHtml(); }
@@ -629,6 +630,7 @@
     acts.push(['wait', '待機']);
     var left = (u.x + 1.2) / MW * 100, top = Math.min(u.y, MH - acts.length * .9) / MH * 100;
     if (u.x > MW - 5) left = (u.x - 3.6) / MW * 100;
+    var S3 = window.Oath.S3; if (S3 && S3.on()) { var pp = S3.project(u.x, u.y, null); left = Math.min(80, pp[0] / 960 * 100 + 5); top = Math.max(8, Math.min(70, pp[1] / 520 * 100 - 12)); if (window.Oath.camAuto !== false) { left = 57; top = 34; } }
     setExtra('<div class="sact" style="left:' + left + '%;top:' + top + '%">' + acts.map(function (a) { return '<button data-act="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '<button data-act="back" class="back">返回</button></div>');
   }
   function backToAct() { M.targets = null; M.heals = null; actMenu(); }
@@ -914,6 +916,7 @@
     }
     if (a === 'deploy') { SV.roster.forEach(function (r) { var gg = baseDef(r.id); while (r.load.length < 2) r.load.push(gg.moves.filter(function (m) { return r.load.indexOf(m) < 0; })[0]); }); deploy(); return; }
     if (a === 'end') { if (M.phase === 0 && !M.busy) { clearSel(); setExtra(''); enemyPhase(); } return; }
+    if (a === 'cam') { window.Oath.camAuto = window.Oath.camAuto === false; try { localStorage.setItem('oath-cam', window.Oath.camAuto ? '1' : '0'); } catch (e) { /* 無 */ } render(); return; }
     if (a === 'v3d') { window.Oath.view3d = window.Oath.view3d === false; try { localStorage.setItem('oath-3d', window.Oath.view3d ? '1' : '0'); } catch (e) { /* 存不下就算了 */ } render(); return; }
     if (a === 'anim') { SV.anim = !SV.anim; saveCampaign(); render(); return; }
     if (a === 'spd') { SV.speed = SV.speed === 1 ? 2 : SV.speed === 2 ? 4 : 1; saveCampaign(); render(); return; }

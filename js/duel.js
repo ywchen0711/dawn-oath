@@ -1383,10 +1383,12 @@
   function draw(dt) {
     if (!field || fieldKey !== (Q.terrs[Q.round] || 'plain') + !!(Q.skirm && Q.skirm.opt && Q.skirm.opt.night)) buildField();
     g.save();
-    var R3 = window.Oath && Oath.D3 && Oath.D3.on() && Oath.D3.render(Q, { terr: Q.terrs[Q.round] || 'plain', night: !!(Q.skirm && Q.skirm.opt && Q.skirm.opt.night), TERR: TERR, shake: Q.shake, t: Q.t + (Q.tt = (Q.tt || 0) + dt), host: $('duel'), ref: cv });
+    var R3 = window.Oath && Oath.D3 && Oath.D3.on() && Oath.D3.render(Q, { terr: Q.terrs[Q.round] || 'plain', night: !!(Q.skirm && Q.skirm.opt && Q.skirm.opt.night), TERR: TERR, shake: Q.shake, t: Q.t + (Q.tt = (Q.tt || 0) + dt), rdt: Q.rdt || .016, host: $('duel'), ref: cv });
+    var VW = R3 && Oath.D3.view();
+    function camT() { if (VW) { g.scale(VW.z, VW.z); g.translate(-(VW.cx - 16 / VW.z) * TS, -(VW.cy - 9 / VW.z) * TS); } }
     if (!R3 && window.Oath && Oath.D3) Oath.D3.hide();
     if (Q.shake > .2) g.translate(rnd(-1, 1) * Q.shake, rnd(-1, 1) * Q.shake * .7);
-    if (R3) g.clearRect(-20, -20, W + 40, Hh + 40); else g.drawImage(field, 0, 0);
+    if (R3) { g.clearRect(-20, -20, W + 40, Hh + 40); camT(); } else g.drawImage(field, 0, 0);
     if (Q.dim > 0) { g.fillStyle = 'rgba(12,10,8,' + Math.min(.45, Q.dim) + ')'; g.fillRect(-20, -20, W + 40, Hh + 40); Q.dim -= dt * .9; }
     layer(function () { drawVfx(dt, true); }, .6);
     var us = Q.units.slice().sort(function (a, b) { return (a.hp > 0) - (b.hp > 0) || a.y - b.y; });
@@ -1460,6 +1462,7 @@
     });
     g.restore();
     // 招式名稱：寫在施放的武將頭上
+    g.save(); camT();
     Q.units.forEach(function (u) {
       if (!u.say) return;
       u.say.t += dt; var k = u.say.t;
@@ -1472,6 +1475,7 @@
       g.fillStyle = '#e8dcb8'; g.fillText(u.say.txt, sx, sy);
       g.globalAlpha = 1;
     });
+    g.restore();
     // 上方的比分與時間
     if (Q.skirm && (Q.phase === 'battle' || Q.phase === 'skirmEnd')) {
       g.fillStyle = 'rgba(16,12,8,.72)'; g.fillRect(W / 2 - 190, 6, 380, 40);
@@ -1490,7 +1494,7 @@
     function f(now) {
       Q.raf = requestAnimationFrame(f);
       if (!Q.open) return;
-      var dt = Math.min(.05, (now - last) / 1000); last = now;
+      var dt = Math.min(.05, (now - last) / 1000); last = now; Q.rdt = dt;
       var simDt = dt * Q.speed;
       if (Q.phase === 'battle') {
         if (Q.freeze > 0) { Q.freeze -= dt; } else { var n = Math.ceil(simDt / .02); for (var i = 0; i < n && Q.phase === 'battle'; i++) step(simDt / n); }
@@ -1502,7 +1506,7 @@
   }
 
   // ════════════════ 介面 ════════════════
-  function icon(x, flip) { var im = x.look ? oimg(x.look, 0, !!flip) : S.spriteImg(spr(x), { a: x.col, b: '#c8a858' }, 0, !!flip); var c = document.createElement('canvas'); c.width = c.height = 56; var gg = c.getContext('2d'); gg.imageSmoothingEnabled = false; var s = 56 / Math.max(im.width, im.height); gg.drawImage(im, (56 - im.width * s) / 2, (56 - im.height * s) / 2, im.width * s, im.height * s); return c.toDataURL(); }
+  function icon(x, flip) { var B3 = window.Oath && Oath.B3; if (x.look && B3 && B3.canSnap && B3.canSnap()) { var sn = B3.snap(x.look, { w: 112, h: 112, mode: 'body', yellow: !!Oath.yellowSkin, angle: flip ? -.45 : .45 }); if (sn) return sn.toDataURL(); } var im = x.look ? oimg(x.look, 0, !!flip) : S.spriteImg(spr(x), { a: x.col, b: '#c8a858' }, 0, !!flip); var c = document.createElement('canvas'); c.width = c.height = 56; var gg = c.getContext('2d'); gg.imageSmoothingEnabled = false; var s = 56 / Math.max(im.width, im.height); gg.drawImage(im, (56 - im.width * s) / 2, (56 - im.height * s) / 2, im.width * s, im.height * s); return c.toDataURL(); }
   var iconCache = {};
   function ic(id) { return iconCache[id] || (iconCache[id] = icon(GBY[id])); }
   function trChips(x) { var b = TRB[x.tb], t = TRS[x.ts]; return '<div class="dtr"><span class="tb" title="' + esc(b.d) + '">' + b.n + '</span><span class="ts" title="' + esc(t.d) + '">' + t.n + '</span></div>'; }

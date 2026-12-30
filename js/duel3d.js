@@ -22,6 +22,25 @@
       return true;
     } catch (e) { failed = true; if (cvs && cvs.parentNode) cvs.parentNode.removeChild(cvs); return false; }
   }
+  // 自動鏡頭：跟著戰況推近、平移；有人放招時再往他靠一點
+  var view = { z: 1, cx: 16, cy: 9 };
+  D.view = function () { return D.on() && R && cvs && cvs.style.display !== 'none' ? view : null; };
+  function autoCam(Q, dt) {
+    var al = Q.units.filter(function (u) { return u.hp > 0; });
+    if (!al.length) return;
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    al.forEach(function (u) { x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); y0 = Math.min(y0, u.y); y1 = Math.max(y1, u.y); });
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 1.2, z = Math.min(32 / (x1 - x0 + 10), 18 / (y1 - y0 + 7));
+    var caster = al.filter(function (u) { return u.say && u.say.t < .9; })[0];
+    if (caster) { cx = cx * .6 + caster.x * .4; cy = cy * .6 + (caster.y - 1.2) * .4; z *= 1.12; }
+    if (Q.phase !== 'battle') z = Math.min(z, 1.15);
+    z = Math.max(1, Math.min(1.7, z));
+    cx = Math.max(16 / z, Math.min(32 - 16 / z, cx)); cy = Math.max(9 / z, Math.min(18 - 9 / z, cy));
+    var k = 1 - Math.exp(-dt * 2.2);
+    view.z += (z - view.z) * k; view.cx += (cx - view.cx) * k; view.cy += (cy - view.cy) * k;
+    view.cx = Math.max(16 / view.z, Math.min(32 - 16 / view.z, view.cx)); view.cy = Math.max(9 / view.z, Math.min(18 - 9 / view.z, view.cy));
+  }
+  D.resetView = function () { view.z = 1; view.cx = 16; view.cy = 9; };
   D.hide = function () { if (cvs) cvs.style.display = 'none'; };
   // ─── 場地 ───
   function buildField(terr, night, TERR) {
@@ -93,6 +112,8 @@
     cvs.style.display = '';
     var k = opt.terr + '|' + !!opt.night;
     if (k !== key || !scene) { key = k; buildField(opt.terr, opt.night, opt.TERR); }
+    if (!figs.size) D.resetView();
+    autoCam(Q, Math.min(.05, opt.rdt || .016));
     var t = opt.t, seen = new Set();
     Q.units.forEach(function (u) {
       if (!u.g || !u.g.look) return;
@@ -123,7 +144,9 @@
     figs.forEach(function (f, u) { if (!seen.has(u)) { scene.remove(f.obj); scene.remove(f.ring); figs.delete(u); } });
     if (fireTick) fireTick(t); if (smokeTick) smokeTick(t);
     var sh = opt.shake || 0, sx = sh > .2 ? (Math.random() - .5) * sh / 15 : 0, sy = sh > .2 ? (Math.random() - .5) * sh / 20 : 0;
-    cam.position.set(sx, 100 * SA + sy, 100 * CA); cam.lookAt(sx, sy, 0);
+    // 視窗：畫面座標 x 對到 field x，畫面往下對到 field y
+    cam.left = view.cx - 16 - 16 / view.z + sx; cam.right = view.cx - 16 + 16 / view.z + sx; cam.top = -(view.cy - 9) + 9 / view.z + sy; cam.bottom = -(view.cy - 9) - 9 / view.z + sy; cam.updateProjectionMatrix();
+    cam.position.set(0, 100 * SA, 100 * CA); cam.lookAt(0, 0, 0);
     R.render(scene, cam);
     return true;
   };

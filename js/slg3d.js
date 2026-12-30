@@ -56,6 +56,29 @@
       var cy = (Math.max.apply(null, ys) + Math.min.apply(null, ys)) / 2;
       dist *= Math.pow(mx / .97, .7); tz -= cy * hd * .5;
     }
+    home = { x: 0, z: tz, d: dist, p: pitch }; pose = { x: 0, z: tz, d: dist, p: pitch };
+  }
+  var home = null, pose = null, hold = null;
+  function applyPose() { cam.position.set(pose.x, Math.sin(pose.p) * pose.d, pose.z + Math.cos(pose.p) * pose.d); cam.lookAt(pose.x, 0, pose.z); cam.updateMatrixWorld(); }
+  // 自動鏡頭：選到角色就靠近，走路時跟著，敵方行動跟著敵人，閒著就回到全景
+  function autoCam(M, dt) {
+    var S = O.B3.TILE, goal = { x: home.x, z: home.z, d: home.d, p: home.p }, f = null, zoom = 1;
+    if (O.camAuto !== false) {
+      var w = M.units.filter(function (u) { return u.walking && u.hp > 0; })[0];
+      if (w) { f = [w.px, w.py]; zoom = .55; hold = { f: f, t: 1.0, zoom: .6 }; }
+      else if (hold && hold.t > 0) { hold.t -= dt; f = hold.f; zoom = hold.zoom; }
+      else if (M.sel && M.sel.hp > 0 && M.phase === 0) { f = [M.sel.px, M.sel.py]; zoom = .7; }
+      else if (M.cursorFocus) { f = M.cursorFocus; zoom = .8; }
+    }
+    if (f) {
+      var wp = world(f[0], f[1], 0), mix = zoom < .65 ? 1 : .75;
+      goal.x = home.x + (wp.x - home.x) * mix; goal.z = home.z + (wp.z - home.z) * mix; goal.d = home.d * zoom; goal.p = home.p + .08;
+      var lim = MW * S / 2 * (1 - zoom * .9), limz = MH * S / 2 * (1 - zoom * .85);
+      goal.x = Math.max(-lim, Math.min(lim, goal.x)); goal.z = Math.max(home.z - limz, Math.min(home.z + limz, goal.z));
+    }
+    var k = 1 - Math.exp(-dt * (f ? 3 : 1.8));
+    pose.x += (goal.x - pose.x) * k; pose.z += (goal.z - pose.z) * k; pose.d += (goal.d - pose.d) * k; pose.p += (goal.p - pose.p) * k;
+    applyPose();
   }
   // 地圖格座標（可帶小數）→ 世界座標
   function world(x, y, h) { var S = O.B3.TILE; return new T.Vector3((x - MW / 2 + .5) * S, h, (y - MH / 2 + .5) * S); }
@@ -100,6 +123,7 @@
     });
     figs.forEach(function (f, u) { if (!seen.has(u)) { scene.remove(f.obj); scene.remove(f.ring); figs.delete(u); } });
     ticks.forEach(function (fn) { fn(t); });
+    var dt = Math.min(.05, Math.max(0, t - (S3.lt || t))); S3.lt = t; autoCam(M, dt || .016);
     R.render(scene, cam);
     return true;
   };

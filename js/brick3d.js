@@ -273,5 +273,46 @@
     u.wings.forEach(function (w, i) { w.rotation.y = (i ? -1 : 1) * Math.sin(t * (mounted ? 4 : 3)) * (mounted ? .3 : .15); });
     u.head.rotation.y = Math.sin(t * .8) * .12 * (1 - walk);
   };
+
+  // ─── 快照：把人偶渲染成一張圖（大頭貼、圖示、標題圖） ───
+  // opts: { w, h, mode: 'head'|'body', yellow, bg, angle }
+  var SR = null, SS = null, snapCache = {};
+  function snapRig() {
+    if (SR) return SR;
+    try {
+      var c = document.createElement('canvas');
+      SR = new T.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      SR.toneMapping = T.ACESFilmicToneMapping; SR.toneMappingExposure = 1.3;
+      SS = new T.Scene();
+      SS.add(new T.HemisphereLight('#fff4e0', '#5a5440', 1.5));
+      var k = new T.DirectionalLight('#fff0d8', 2.2); k.position.set(4, 8, 7); SS.add(k);
+      var r = new T.DirectionalLight('#a8b8d8', .7); r.position.set(-6, 3, -4); SS.add(r);
+    } catch (e) { SR = false; }
+    return SR;
+  }
+  B.canSnap = function () { return !!snapRig(); };
+  B.snap = function (look, opts) {
+    opts = opts || {};
+    var w = opts.w || 96, h = opts.h || 96, mode = opts.mode || 'head', key = JSON.stringify([look, w, h, mode, !!opts.yellow, opts.bg || '', opts.angle || 0]);
+    if (snapCache[key]) return snapCache[key];
+    if (!snapRig()) return null;
+    var fig = B.figure(look, { yellow: opts.yellow }); SS.add(fig);
+    fig.rotation.y = opts.angle != null ? opts.angle : .45;
+    B.animate(fig, 0, 0); fig.userData.head.rotation.y = 0;
+    fig.updateMatrixWorld(true);
+    var cam = new T.PerspectiveCamera(mode === 'head' ? 24 : 26, w / h, .1, 100), tgt = new T.Vector3(), dist;
+    if (mode === 'head') { fig.userData.head.getWorldPosition(tgt); tgt.y -= .15; dist = 4.6; cam.position.set(tgt.x + .6, tgt.y + .7, tgt.z + dist); }
+    else {
+      var box = new T.Box3().setFromObject(fig), sz = box.getSize(new T.Vector3()); box.getCenter(tgt);
+      dist = Math.max(sz.y, sz.x * h / w, sz.z * .8) / 2 / Math.tan(13 * Math.PI / 180) * 1.12; cam.position.set(tgt.x + dist * .12, tgt.y + dist * .22, tgt.z + dist);
+    }
+    cam.lookAt(tgt);
+    SR.setPixelRatio(1); SR.setSize(w, h, false);
+    SR.setClearColor(opts.bg || '#000000', opts.bg ? 1 : 0);
+    SR.render(SS, cam);
+    var out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(SR.domElement, 0, 0);
+    SS.remove(fig);
+    return (snapCache[key] = out);
+  };
   B.YELLOW = YELLOW;
 })();
