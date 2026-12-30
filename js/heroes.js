@@ -11,10 +11,10 @@
   function shade(c, k) { var a = hex(c); return k < 0 ? toHex(a[0] * (1 + k), a[1] * (1 + k), a[2] * (1 + k) * 1.04) : toHex(a[0] + (255 - a[0]) * k, a[1] + (255 - a[1]) * k, a[2] + (255 - a[2]) * k * .9); }
 
   // ════════════════ 畫布（格子） ════════════════
-  function Grid(w, h, oy) { this.w = w; this.h = h; this.oy = oy || 0; this.c = new Array(w * h).fill(null); this.flat = new Array(w * h).fill(false); }
-  Grid.prototype.px = function (x, y, c, flat) { x = Math.round(x); y = Math.round(y + this.oy); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.c[y * this.w + x] = c; this.flat[y * this.w + x] = !!flat; };
+  function Grid(w, h, oy, ox) { this.w = w; this.h = h; this.oy = oy || 0; this.ox = ox || 0; this.c = new Array(w * h).fill(null); this.flat = new Array(w * h).fill(false); }
+  Grid.prototype.px = function (x, y, c, flat) { x = Math.round(x + this.ox); y = Math.round(y + this.oy); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.c[y * this.w + x] = c; this.flat[y * this.w + x] = !!flat; };
   Grid.prototype.rect = function (x, y, w, h, c, flat) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) this.px(x + i, y + j, c, flat); };
-  Grid.prototype.get = function (x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? null : this.c[y * this.w + x]; };
+  Grid.prototype.get = function (x, y) { x += this.ox; y += this.oy; return x < 0 || y < 0 || x >= this.w || y >= this.h ? null : this.c[y * this.w + x]; };
   Grid.prototype.clear = function (x, y) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.c[y * this.w + x] = null; };
   // 多邊形填色（點列）
   Grid.prototype.poly = function (pts, c) {
@@ -53,9 +53,11 @@
   // ════════════════ 部件 ════════════════
   // 座標：頭 x12–19 y5–11，身體 y13–20，腿 y21–28，腳 y29–30。坐騎時騎士整體上移 dy。
   function wings(G, L, dy, f) {
-    var c = L.wing, lift = f ? -2 : 0;
-    G.poly([[13, 12 + dy], [9, 7 + dy + lift], [3, 3 + dy + lift], [1, 6 + dy + lift], [3, 12 + dy], [6, 18 + dy], [10, 21 + dy], [13, 18 + dy]], c);
-    for (var i = 0; i < 4; i++) G.line(4 + i * 2, 8 + i + dy + lift, 7 + i * 2, 17 + dy - i, shade(c, -.14));
+    // 細長的翅膀：骨架斜向後上，飛羽細細垂下
+    var c = L.wing, k = f ? -2 : 0, d = shade(c, -.16);
+    G.poly([[14, 13 + dy], [10, 7 + dy + k * .5], [6, 2 + dy + k], [1, 0 + dy + k], [3, 3 + dy + k], [6, 8 + dy + k * .5], [8, 13 + dy], [10, 18 + dy], [12, 19 + dy], [13, 16 + dy]], c);
+    G.line(13, 13 + dy, 6, 3 + dy + k, shade(c, .18));
+    G.line(5, 4 + dy + k, 6, 10 + dy + k * .5, d); G.line(8, 8 + dy + k * .5, 9, 15 + dy, d); G.line(11, 12 + dy, 11, 18 + dy, d);
   }
   function cape(G, L, dy, f) { G.poly([[12, 13 + dy], [9, 16 + dy], [7 - (f ? 1 : 0), 27 + dy], [12, 27 + dy], [13, 14 + dy]], L.cape); }
   function tail(G, L, dy, f) {
@@ -182,32 +184,56 @@
     }
     if (L.shield) { G.rect(10, 15 + dy, 4, 7, L.shield); G.rect(11, 16 + dy, 2, 5, shade(L.shield, .15)); G.px(11, 18 + dy, gd, true); }
   }
+  // 坐騎畫在 48×40 的畫布上（座標已平移 10 格，騎士維持原座標）
   function horse(G, L, f) {
-    var c = L.horse || '#7a5a3e', d = shade(c, -.2), mane = L.mane || '#3a2a20';
-    var l1 = f ? 1 : 0;
-    G.poly([[4, 18], [2, 21 - l1], [2, 25], [5, 22]], mane);
-    G.rect(6, 17, 18, 7, c); G.rect(7, 16, 15, 1, c);
-    G.poly([[21, 18], [24, 10], [27, 9], [27, 14], [24, 19]], c);
-    G.poly([[25, 8], [30, 10], [31, 13], [28, 14], [25, 12]], c); G.px(26, 7, c); G.px(29, 12, '#2a2020', true);
-    G.poly([[23, 10], [21, 15], [22, 17], [25, 9]], mane);
-    G.rect(7, 24, 2, 6 - l1, d); G.rect(10, 24, 2, 6, c); G.rect(19, 24, 2, 6, d); G.rect(22, 24, 2, 6 - (1 - l1), c);
-    if (L.barding) { G.rect(8, 17, 14, 4, L.barding); G.rect(8, 21, 14, 1, shade(L.barding, .2)); }
-    G.rect(12, 15, 6, 2, L.saddle || '#5a3a28');
+    var c = L.horse || '#7a5a3e', d = shade(c, -.22), mane = L.mane || '#3a2a20', hoof = '#241c18', sock = L.socks;
+    var s1 = f ? 1 : 0;
+    G.poly([[3, 14], [0, 14], [-4, 17 - s1], [-6, 23 - s1], [-5, 28], [-3, 24], [-1, 19], [2, 17]], mane);
+    G.line(-3, 18 - s1, -5, 25, shade(mane, .2)); G.line(-1, 17, -3, 22, shade(mane, .12));
+    function rear(x, sw, col) { G.poly([[x - 1, 17], [x + 3, 17], [x + 3, 23], [x + 1 + sw, 26], [x + 1 + sw, 28], [x - 1 + sw, 28], [x - 1 + sw, 25], [x, 22]], col); G.rect(x - 1 + sw, 28, 2, 1, sock || col, !!sock); G.rect(x - 1 + sw, 29, 3, 1, hoof, true); }
+    function front(x, sw, col) { G.rect(x, 19, 3, 3, col); G.poly([[x, 21], [x + 2, 21], [x + 2 + sw, 28], [x + sw, 28]], col); G.rect(x + sw, 28, 2, 1, sock || col, !!sock); G.rect(x + sw, 29, 3, 1, hoof, true); }
+    rear(5, f ? 2 : -1, d); front(22, f ? -2 : 1, d);
+    G.poly([[2, 15], [5, 12], [12, 11], [22, 11], [26, 13], [27, 18], [25, 21], [6, 21], [2, 19]], c);
+    G.poly([[4, 15], [7, 13], [10, 15], [9, 19], [5, 19]], shade(c, .07)); G.line(23, 14, 25, 19, shade(c, .1));
+    G.poly([[22, 12], [25, 6], [29, 1], [32, 0], [33, 3], [30, 8], [28, 14], [26, 17]], c);
+    G.poly([[30, 0], [32, -1], [36, 3], [38, 6], [37, 8], [34, 8], [31, 4]], c);
+    G.px(31, -2, c); G.px(32, -3, d); G.px(32, -2, c);
+    G.px(33, 2, '#1a1410', true); G.px(37, 6, shade(c, -.45), true); G.line(34, 7, 37, 7, shade(c, -.12));
+    if (L.blaze) G.line(33, 0, 37, 5, L.blaze);
+    G.poly([[29, -2], [31, -1], [28, 5], [25, 11], [22, 14], [19, 14], [23, 8], [26, 2]], mane);
+    G.line(27, 2, 22, 11, shade(mane, .18)); G.px(32, -1, mane); G.px(33, 0, mane);
+    rear(9, f ? -1 : 2, c); front(25, f ? 1 : -2, c);
+    if (L.barding) { G.poly([[5, 12], [23, 12], [26, 18], [5, 18]], L.barding); G.rect(5, 18, 21, 1, shade(L.barding, .22)); G.poly([[24, 9], [29, 4], [30, 7], [27, 12]], L.barding); }
+    G.rect(12, 10, 8, 2, L.saddle || '#4a3024'); G.rect(14, 12, 3, 4, L.saddle || '#4a3024');
+    G.line(36, 6, 33, 5, '#3e2c22'); G.line(33, 5, 22, 8, '#3e2c22');
   }
   function griffin(G, L, f) {
-    var c = L.horse || '#a8885a', wh = L.mane || '#d0c8b0', d = shade(c, -.2);
-    G.poly([[5, 19], [1, 17 - (f ? 1 : 0)], [0, 20], [4, 22]], c); G.px(0, 16, d);
-    G.rect(6, 17, 16, 7, c);
-    G.poly([[20, 15], [27, 11], [30, 14], [24, 20]], wh); G.poly([[27, 12], [31, 13], [29, 15]], '#c8a048'); G.px(27, 12, '#2a2020', true);
-    G.poly([[9, 17], [4, 8 - (f ? 3 : 0)], [1, 4 - (f ? 3 : 0)], [8, 9], [14, 16]], wh);
-    G.line(5, 9 - (f ? 3 : 0), 11, 16, shade(wh, -.15));
-    G.rect(7, 24, 2, 6, d); G.rect(10, 24, 2, 5, c); G.rect(18, 24, 2, 6, d); G.rect(21, 24, 2, 5, wh); G.px(23, 28, '#c8a048'); G.px(12, 28, '#c8a048');
-    G.rect(12, 15, 6, 2, L.saddle || '#5a3a28');
+    var c = L.horse || '#a8885a', wh = L.mane || '#d4ccb4', d = shade(c, -.22), beak = '#c8a040', claw = '#c4ac6a', dk = '#30281e';
+    var k = f ? -3 : 0;
+    G.poly([[20, 12], [21, 2 + k], [19, -6 + k], [17, -8 + k], [16, -2 + k], [17, 6], [18, 12]], shade(wh, -.14));
+    G.line(2, 16, -2, 18, c); G.line(-2, 18, -5, 21, c); G.line(-5, 21, -6, 24, c); G.rect(-8, 24, 3, 4, shade(c, -.4));
+    G.rect(5, 20, 3, 8, d); G.rect(5, 28, 4, 1, shade(d, -.2), true);
+    G.poly([[21, 19], [23, 19], [23, 27], [21, 27]], shade(claw, -.15)); G.px(24, 28, dk, true); G.px(20, 28, dk, true); G.rect(21, 28, 3, 1, dk, true);
+    G.poly([[2, 16], [5, 12], [20, 11], [24, 13], [25, 19], [22, 22], [6, 22], [2, 19]], c);
+    G.poly([[3, 16], [6, 14], [9, 16], [8, 20], [4, 20]], shade(c, .07));
+    G.poly([[19, 11], [26, 8], [29, 13], [27, 20], [23, 22], [20, 16]], wh);
+    for (var q = 0; q < 4; q++) { G.px(22 + q, 14 + q * 2, shade(wh, -.14)); G.px(21 + q, 12 + q * 2, shade(wh, -.08)); }
+    G.poly([[24, 10], [26, 4], [29, 1], [33, 0], [35, 3], [34, 7], [31, 9], [28, 13]], wh);
+    G.poly([[34, 2], [38, 3], [39, 6], [38, 8], [36, 6], [34, 6]], beak); G.px(38, 8, shade(beak, -.5), true); G.line(35, 5, 37, 5, shade(beak, -.3));
+    G.px(32, 2, '#1a1410', true); G.px(31, 1, shade(wh, -.35), true); G.px(32, 1, shade(wh, -.35), true); G.px(33, 1, shade(wh, -.35), true);
+    G.poly([[29, 1], [24, -3], [22, -1], [27, 3]], shade(wh, -.05)); G.poly([[28, 4], [22, 2], [23, 5], [27, 6]], shade(wh, -.13));
+    G.rect(9, 20, 3, 7, c); G.rect(9, 27, 4, 2, shade(c, -.08));
+    G.rect(25, 19, 2, 8, claw); G.px(27, 27, dk, true); G.px(27, 28, dk, true); G.px(24, 28, dk, true); G.rect(25, 27, 2, 2, claw);
+    // 大翅膀：從肩膀往後上方展開，前緣覆羽較亮，飛羽一片片分開
+    G.poly([[17, 13], [13, 5], [8, -3 + k], [2, -7 + k], [-6, -8 + k], [-4, -5 + k], [-5, -2 + k * .8], [-2, 0 + k * .7], [-3, 3 + k * .5], [1, 4 + k * .4], [1, 7 + k * .2], [5, 8], [6, 11], [10, 11], [12, 14], [15, 15]], wh);
+    G.poly([[17, 13], [13, 5], [8, -3 + k], [2, -7 + k], [-6, -8 + k], [0, -4 + k], [6, -1 + k * .6], [11, 5], [14, 11]], shade(wh, .14));
+    [[-4, -5, .9], [-3, -1, .75], [-1, 2, .6], [2, 5, .35], [6, 8, .15], [10, 11, 0]].forEach(function (p) { G.line(p[0] + 1, p[1] + k * p[2], p[0] + 6, p[1] - 3 + k * p[2], shade(wh, -.24)); });
+    G.line(-5, -8 + k, 16, 12, shade(c, .12));
+    G.rect(12, 10, 7, 2, L.saddle || '#4a3024'); G.rect(14, 12, 3, 3, L.saddle || '#4a3024');
   }
-
   // 畫一位角色：frame 0 站立、1 走路
   H.paint = function (L, frame) {
-    var f = frame === 1, G = new Grid(N, N + 8, 8), mounted = L.mount === 'horse' || L.mount === 'griffin', dy = mounted ? -8 : 0;
+    var f = frame === 1, mounted = L.mount === 'horse' || L.mount === 'griffin', G = mounted ? new Grid(48, 40, 8, 10) : new Grid(N, N + 8, 8), dy = mounted ? -9 : 0;
     var bob = !mounted && f ? 0 : 0;
     if (L.wing && !mounted) wings(G, L, dy, f);
     if (L.cape) cape(G, L, dy, f);
