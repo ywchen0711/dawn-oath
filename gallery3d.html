@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>晨曦誓約・積木人偶畫廊</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; background: #15120f; color: #e4dac4; font-family: "Noto Serif TC", "Microsoft JhengHei", serif; overflow: hidden; }
+    #cv { display: block; width: 100vw; height: 100vh; cursor: grab; }
+    #bar { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 8px; align-items: center; padding: 10px 14px; background: linear-gradient(#15120fee, #15120f00); flex-wrap: wrap; }
+    #bar h1 { margin: 0 12px 0 0; font-size: 22px; color: #c8a050; letter-spacing: 4px; }
+    button { background: #2a241e; color: #e4dac4; border: 2px solid #000; box-shadow: 0 0 0 1px #4a3e30 inset; padding: 5px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+    button.on { background: #5a4a2e; color: #fff; }
+    #name { position: fixed; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 20px; color: #c8a050; text-shadow: 2px 2px 0 #000; pointer-events: none; }
+    #tip { position: fixed; bottom: 52px; left: 0; right: 0; text-align: center; font-size: 13px; color: #a49a84; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+  <div id="bar"><h1>積木人偶畫廊</h1>
+    <button id="skin">皮膚：原膚色</button>
+    <button id="walk">動作：站立</button>
+    <button id="view">檢視：全員</button>
+    <button id="prev">◀</button><button id="next">▶</button>
+    <a href="gallery.html" style="color:#a49a84;margin-left:auto">← 像素畫廊</a>
+  </div>
+  <div id="tip">拖曳旋轉・滾輪縮放・點人偶單獨看</div>
+  <div id="name"></div>
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/cast.js?v=3"></script>
+  <script src="js/units.js?v=4"></script>
+  <script src="js/brick3d.js?v=1"></script>
+  <script>
+  (function () {
+    var O = window.Oath, T = THREE, B = O.B3;
+    var cv = document.getElementById('cv');
+    var R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+    R.setPixelRatio(Math.min(2, devicePixelRatio)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+    R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.35;
+    var S = new T.Scene(); S.background = new T.Color('#6a7a8a'); S.fog = new T.Fog('#6a7a8a', 90, 200);
+    var cam = new T.PerspectiveCamera(30, 1, .1, 400);
+    S.add(new T.HemisphereLight('#fff4e0', '#5a5440', 1.4));
+    var sun = new T.DirectionalLight('#fff0d8', 2.2); sun.position.set(12, 26, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    var sc = sun.shadow.camera; sc.left = -40; sc.right = 40; sc.top = 30; sc.bottom = -30; sc.far = 100; S.add(sun);
+    var fill = new T.DirectionalLight('#a8b8d8', .5); fill.position.set(-14, 10, -6); S.add(fill);
+    // 積木底板（帶凸點）
+    var plate = new T.Group(); S.add(plate);
+    var W = 60, D = 24;
+    var base = B.box(W, .35, D, B.mat('#5e6e44'), 0, -.175, 0); base.castShadow = false; plate.add(base);
+    var stud = new T.CylinderGeometry(.3, .3, .2, 14), studs = new T.InstancedMesh(stud, B.mat('#5e6e44'), (W / 2) * (D / 2)), mm = new T.Matrix4(), n = 0;
+    for (var x = 0; x < W / 2; x++) for (var z = 0; z < D / 2; z++) { mm.makeTranslation(-W / 2 + 1 + x * 2, .1, -D / 2 + 1 + z * 2); studs.setMatrixAt(n++, mm); }
+    studs.receiveShadow = true; plate.add(studs);
+    // 角色
+    var list = O.CAST.map(function (c) { return { id: c.id, name: c.name, look: c.look }; });
+    O.UNITS.filter(function (u) { return u.side === 'enemy' && /^imp_/.test(u.id); }).slice(0, 6).forEach(function (u) { list.push({ id: u.id, name: u.name, look: u.look }); });
+    var figs = [], yellow = false, walk = 0, solo = -1;
+    function build() {
+      figs.forEach(function (f) { S.remove(f.obj); });
+      figs = list.map(function (c, i) {
+        var o = B.figure(c.look, { yellow: yellow }); S.add(o);
+        o.traverse(function (m) { m.userData.fi = i; });
+        return { obj: o, c: c };
+      });
+      layout();
+    }
+    function layout() {
+      var cols = 8;
+      figs.forEach(function (f, i) {
+        var row = Math.floor(i / cols), col = i % cols, inRow = Math.min(cols, figs.length - row * cols);
+        f.home = new T.Vector3((col - (inRow - 1) / 2) * 5, 0, (row - 1) * 6.5);
+        f.obj.visible = solo < 0 || solo === i;
+        f.obj.position.copy(solo === i ? new T.Vector3(0, 0, 0) : f.home);
+        f.obj.rotation.y = 0;
+      });
+      document.getElementById('name').textContent = solo >= 0 ? figs[solo].c.name : '';
+      target = solo >= 0 ? { r: 14, y: 2.4 } : { r: 48, y: 1.5 };
+      orbit.r = target.r; orbit.ty = target.y;
+    }
+    var orbit = { th: 0, ph: .32, r: 62, ty: 1.5 }, target;
+    function placeCam() { cam.position.set(Math.sin(orbit.th) * Math.cos(orbit.ph) * orbit.r, orbit.ty + Math.sin(orbit.ph) * orbit.r, Math.cos(orbit.th) * Math.cos(orbit.ph) * orbit.r); cam.lookAt(0, orbit.ty, 0); }
+    var drag = null;
+    cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, th: orbit.th, ph: orbit.ph, moved: false }; });
+    addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; orbit.th = drag.th - dx * .008; orbit.ph = Math.max(-.05, Math.min(1.3, drag.ph + dy * .006)); });
+    addEventListener('pointerup', function (e) {
+      if (drag && !drag.moved) {
+        var rc = new T.Raycaster(), p = new T.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); rc.setFromCamera(p, cam);
+        var hit = rc.intersectObjects(figs.map(function (f) { return f.obj; }), true)[0];
+        if (hit && hit.object.userData.fi !== undefined) { solo = solo === hit.object.userData.fi ? -1 : hit.object.userData.fi; layout(); }
+      }
+      drag = null;
+    });
+    cv.addEventListener('wheel', function (e) { orbit.r = Math.max(5, Math.min(120, orbit.r * (e.deltaY > 0 ? 1.1 : .9))); e.preventDefault(); }, { passive: false });
+    function btn(id, f) { document.getElementById(id).onclick = f; }
+    btn('skin', function () { yellow = !yellow; this.textContent = '皮膚：' + (yellow ? '經典黃色' : '原膚色'); build(); });
+    btn('walk', function () { walk = walk ? 0 : 1; this.textContent = '動作：' + (walk ? '走路' : '站立'); });
+    btn('view', function () { solo = solo < 0 ? 0 : -1; this.textContent = '檢視：' + (solo < 0 ? '全員' : '單人'); layout(); });
+    btn('prev', function () { solo = solo < 0 ? 0 : (solo + figs.length - 1) % figs.length; layout(); });
+    btn('next', function () { solo = solo < 0 ? 0 : (solo + 1) % figs.length; layout(); });
+    function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+    addEventListener('resize', resize); resize();
+    var q = new URLSearchParams(location.search);
+    if (q.get('yellow')) { yellow = true; document.getElementById('skin').textContent = '皮膚：經典黃色'; }
+    if (q.get('walk')) walk = 1;
+    if (q.get('th')) orbit.th = +q.get('th');
+    build();
+    if (q.get('solo')) { solo = +q.get('solo'); layout(); }
+    if (q.get('r')) orbit.r = +q.get('r');
+    var t0 = performance.now();
+    function loop() {
+      var t = (performance.now() - t0) / 1000;
+      figs.forEach(function (f) { B.animate(f.obj, t + f.obj.userData.t, walk); });
+      if (!drag && solo >= 0 && !q.get('still')) orbit.th += .004;
+      placeCam(); R.render(S, cam); requestAnimationFrame(loop);
+    }
+    window.__ready = true;
+    loop();
+  })();
+  </script>
+</body>
+</html>
