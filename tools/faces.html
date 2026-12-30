@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#2a241e">
+<canvas id="c"></canvas>
+<script src="../js/heroes.js"></script><script src="../js/cast.js"></script>
+<script>
+// 臉部特寫：每人裁頭部 放大
+var K = +(new URLSearchParams(location.search).get('k') || 10), R = Oath.RES || 1, c = document.getElementById('c'), n = Oath.CAST.length, per = 9;
+c.width = per * 26 * K; c.height = Math.ceil(n / per) * 26 * K; var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+Oath.CAST.forEach(function (ch, i) { var im = Oath.canvas(ch.look, 0, false), m = im.width > 32 * R, x = (i % per) * 26 * K, y = Math.floor(i / per) * 26 * K;
+  g.fillStyle = '#5e6e44'; g.fillRect(x, y, 25 * K, 25 * K);
+  g.drawImage(im, (m ? 18 : 8) * R, (m ? -2 : 7) * R, 20 * R, 20 * R, x + K, y + K, 22 * K, 22 * K); g.fillStyle = '#fff'; g.font = (2 * K) + 'px serif'; g.fillText(ch.name, x + K, y + 3 * K); });
+</script></body></html>

@@ -128,7 +128,6 @@
     G.rect(18, 7 + dy, 1, 2, L.eye || '#2a2430', true); G.px(18, 7 + dy, shade(L.eye || '#2a2430', .3), true);
     if (L.sex === 'F') G.px(19, 7 + dy, '#2a2430', true);
     if (L.beard) { G.rect(15, 9 + dy, 5, 3, L.beard); G.rect(16, 12 + dy, 3, L.longBeard ? 4 : 1, L.beard); G.px(19, 9 + dy, sk); } else G.px(19, 10 + dy, shade(sk, -.25), true);
-    if (L.paint) { G.px(17, 9 + dy, L.paint, true); G.px(16, 9 + dy, L.paint, true); }
     if (L.mask) G.rect(15, 9 + dy, 6, 3, L.mask);
     // 頭髮
     var st = L.hairStyle;
@@ -265,18 +264,28 @@
   function detail(G, L, dy, f, mounted) {
     var sk = L.skin, hc = L.hair, st = L.hairStyle, ey = L.eye || '#2a2430', m = L.main, mt = L.metal || '#8a8e96';
     var helm = st === 'helm' || st === 'helmPlume' || st === 'crownHelm', oy0 = G.oy; G.oy += dy;
-    // 眼睛：2×3 的瞳孔＋反光；女性加睫毛
+    // 臉：瀏海在額頭留出一點皮膚、有眉毛；大眼睛（睫毛線、眼白、虹膜、瞳孔、反光）；下巴收尖
+    var F = L.sex === 'F', iris = L.eye && L.eye !== '#2a2430' ? L.eye : (F ? '#5a4a6a' : '#4a3a30'), lash = '#1e1a22', white = '#ece6da';
+    var open = !helm && st !== 'hood' && st !== 'bald' && hc;
+    if (open || st === 'hood') { G.fr(16.5, 6.5, 3, .5, sk); G.f(16.5, 6.5, hc || (L.hood || m)); G.f(19, 6.5, shade(hc || (L.hood || m), -.1)); }
+    if (open) { if (F) G.fl(17.5, 6.5, 18.5, 6.5, shade(hc, -.25)); else { G.fl(17, 6.5, 18.5, 6.5, shade(hc, -.4)); G.f(18.5, 6.5, shade(hc, -.5)); } }
+    else if (st === 'bald') { G.fl(17, 6.5, 18.5, 6.5, shade(hc || sk, -.45)); }
     if (!L.glasses) {
-      G.fr(18, 7, 1, 2, sk); G.fr(18, 7, 1, 1.5, '#1e1a22'); G.f(18.5, 8, ey); G.f(18, 7, '#e8e2d4');
-      if (L.sex === 'F') { G.f(19, 7, '#1e1a22'); G.f(19.5, 6.5, '#1e1a22'); }
-      if (!helm && st !== 'hood' && hc) G.fl(17.5, 6.5, 19, 6.5, shade(hc, -.3));
-    } else { G.f(17.5, 7, '#cfd8d4'); G.f(19, 7.5, '#cfd8d4'); }
-    // 嘴
-    if (!L.beard && !L.mask) { G.fr(19, 10, 1, 1, sk); G.fl(18.5, 10.5, 19.5, 10.5, shade(sk, -.32)); }
+      G.fr(17.5, 7, 1.5, 2, sk);
+      G.fl(17.5, 7, 18.5, 7, lash);
+      G.f(17.5, 7.5, white); G.f(17.5, 8, shade(white, -.12));
+      G.f(18, 7.5, '#f8f4ec'); G.f(18.5, 7.5, shade(iris, -.45)); G.f(18, 8, iris); G.f(18.5, 8, shade(iris, -.3));
+      if (F) { G.f(18, 8.5, shade(iris, .3)); G.f(18.5, 8.5, iris); G.f(19, 7, lash); G.f(19, 6.5, lash); G.f(17, 7, lash); }
+      else { G.f(18.5, 8.5, shade(sk, -.18)); G.f(18, 8.5, shade(sk, -.1)); }
+    } else { G.f(17.5, 7, '#cfd8d4'); G.f(19, 7.5, '#cfd8d4'); G.f(18.5, 7.5, shade(iris, -.4)); }
+    // 嘴與下巴
+    if (!L.beard && !L.mask) { G.fr(18.5, 10, 1.5, 1, sk); G.f(19, 10.5, F ? mix(shade(sk, -.25), '#b0605a', .45) : shade(sk, -.35)); G.f(18.5, 10.5, F ? mix(sk, '#b0605a', .25) : shade(sk, -.2)); }
+    if (!L.beard && !L.mask && !helm) { G.f(19.5, 11.5, null); G.fl(14.5, 11.5, 18.5, 11.5, shade(sk, -.12)); G.f(19, 11.5, shade(sk, -.2)); }
     if (L.beard) { G.fl(16, 10, 16, 11.5, shade(L.beard, .22)); G.fl(18, 10.5, 18, 12, shade(L.beard, -.2)); G.fl(18.5, 10, 19.5, 10, shade(L.beard, -.35)); }
+    if (!helm && !L.mask) { G.f(20, 8, null); G.f(20.5, 8, null); G.f(20.5, 8.5, shade(sk, .1)); G.f(20, 9.5, null); G.f(20.5, 9.5, null); G.f(20.5, 9, shade(sk, -.15)); G.f(19.5, 9.5, shade(sk, -.08)); }
+    if (L.paint) { G.fl(15.5, 8.5, 16.5, 9, L.paint); G.fl(15.5, 9.5, 16.5, 10, L.paint); }
     // 腮紅、鼻影
     if (L.sex === 'F') { G.f(17, 9.5, mix(sk, '#c87a6a', .4)); G.f(17.5, 9.5, mix(sk, '#c87a6a', .25)); }
-    G.f(20, 9.5, shade(sk, -.16));
     // 耳朵（人類）
     if (!helm && st !== 'hood' && !L.ears) { G.f(14, 8.5, shade(sk, -.2)); G.f(14, 9, shade(sk, -.12)); }
     // 頭髮：光澤帶＋髮絲
