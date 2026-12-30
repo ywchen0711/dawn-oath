@@ -70,4 +70,8 @@
       bio: '帝國西方軍團的將軍，以「一個俘虜都不留」聞名。第一章的追兵指揮官，也是伊薩克尋找的那個人。',
       personality: '殘忍、粗暴、對部下卻出奇地照顧。', look: { sex: 'M', skin: SK.tan, hair: '#3a3028', hairStyle: 'crownHelm', gold: '#8a7448', beard: '#3a3028', main: '#4a3434', metal: '#5a5458', armor: 'plate', pants: '#3a3434', boots: '#3a3438', weapon: 'axe', cape: '#5a2e2e' } },
   ];
+
+  // 表情（積木人偶風的臉）
+  (function () { var EX = { tia: 'smile', graham: 'calm', rowan: 'grin', sila: 'calm', banks: 'smirk', mire: 'smile', isaac: 'frown', victor: 'smirk', liun: 'grin', tor: 'grin', shiko: 'smirk', balthar: 'calm', ashlyn: 'calm', valen: 'frown', sefran: 'smirk', igris: 'smirk', gorm: 'frown' };
+    (O.CAST || []).forEach(function (c) { if (EX[c.id] && !c.look.expr) c.look.expr = EX[c.id]; }); })();
 })();

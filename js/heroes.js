@@ -264,30 +264,41 @@
   function detail(G, L, dy, f, mounted) {
     var sk = L.skin, hc = L.hair, st = L.hairStyle, ey = L.eye || '#2a2430', m = L.main, mt = L.metal || '#8a8e96';
     var helm = st === 'helm' || st === 'helmPlume' || st === 'crownHelm', oy0 = G.oy; G.oy += dy;
-    // 臉：瀏海在額頭留出一點皮膚、有眉毛；大眼睛（睫毛線、眼白、虹膜、瞳孔、反光）；下巴收尖
-    var F = L.sex === 'F', iris = L.eye && L.eye !== '#2a2430' ? L.eye : (F ? '#5a4a6a' : '#4a3a30'), lash = '#1e1a22', white = '#ece6da';
+    // 臉（積木人偶風）：圓柱形的頭、沒有鼻子；圓點眼睛＋反光、短眉毛、印上去的笑嘴。表情看 L.expr（smile／grin／smirk／frown／calm）
+    var F = L.sex === 'F', ink = '#1c1a1e', ex = L.expr || (F ? 'smile' : 'grin');
     var open = !helm && st !== 'hood' && st !== 'bald' && hc;
-    if (open || st === 'hood') { G.fr(16.5, 6.5, 3, .5, sk); G.f(16.5, 6.5, hc || (L.hood || m)); G.f(19, 6.5, shade(hc || (L.hood || m), -.1)); }
-    if (open) { if (F) G.fl(17.5, 6.5, 18.5, 6.5, shade(hc, -.25)); else { G.fl(17, 6.5, 18.5, 6.5, shade(hc, -.4)); G.f(18.5, 6.5, shade(hc, -.5)); } }
-    else if (st === 'bald') { G.fl(17, 6.5, 18.5, 6.5, shade(hc || sk, -.45)); }
+    if (open || st === 'hood') G.fr(16.5, 6.5, 3, .5, sk);
+    if (!helm && !L.mask) { [8, 8.5, 9, 9.5].forEach(function (yy) { G.f(20, yy, null); G.f(20.5, yy, null); }); G.f(19.5, 8, sk); G.f(19.5, 9, sk); }
+    // 眉毛
+    var bc = F ? shade(hc || ink, -.15) : ink;
+    if (!helm || st === 'crownHelm') { if (ex === 'frown') { G.f(16.5, 6.5, bc); G.f(17, 7, bc); G.f(19, 6.5, bc); G.f(18.5, 7, bc); } else { G.f(16.5, 6.5, bc); G.f(17, 6.5, bc); G.f(18.5, 6.5, bc); G.f(19, 6.5, bc); } }
+    // 眼睛：遠的那隻窄一點
     if (!L.glasses) {
-      G.fr(17.5, 7, 1.5, 2, sk);
-      G.fl(17.5, 7, 18.5, 7, lash);
-      G.f(17.5, 7.5, white); G.f(17.5, 8, shade(white, -.12));
-      G.f(18, 7.5, '#f8f4ec'); G.f(18.5, 7.5, shade(iris, -.45)); G.f(18, 8, iris); G.f(18.5, 8, shade(iris, -.3));
-      if (F) { G.f(18, 8.5, shade(iris, .3)); G.f(18.5, 8.5, iris); G.f(19, 7, lash); G.f(19, 6.5, lash); G.f(17, 7, lash); }
-      else { G.f(18.5, 8.5, shade(sk, -.18)); G.f(18, 8.5, shade(sk, -.1)); }
-    } else { G.f(17.5, 7, '#cfd8d4'); G.f(19, 7.5, '#cfd8d4'); G.f(18.5, 7.5, shade(iris, -.4)); }
-    // 嘴與下巴
-    if (!L.beard && !L.mask) { G.fr(18.5, 10, 1.5, 1, sk); G.f(19, 10.5, F ? mix(shade(sk, -.25), '#b0605a', .45) : shade(sk, -.35)); G.f(18.5, 10.5, F ? mix(sk, '#b0605a', .25) : shade(sk, -.2)); }
-    if (!L.beard && !L.mask && !helm) { G.f(19.5, 11.5, null); G.fl(14.5, 11.5, 18.5, 11.5, shade(sk, -.12)); G.f(19, 11.5, shade(sk, -.2)); }
-    if (L.beard) { G.fl(16, 10, 16, 11.5, shade(L.beard, .22)); G.fl(18, 10.5, 18, 12, shade(L.beard, -.2)); G.fl(18.5, 10, 19.5, 10, shade(L.beard, -.35)); }
-    if (!helm && !L.mask) { G.f(20, 8, null); G.f(20.5, 8, null); G.f(20.5, 8.5, shade(sk, .1)); G.f(20, 9.5, null); G.f(20.5, 9.5, null); G.f(20.5, 9, shade(sk, -.15)); G.f(19.5, 9.5, shade(sk, -.08)); }
-    if (L.paint) { G.fl(15.5, 8.5, 16.5, 9, L.paint); G.fl(15.5, 9.5, 16.5, 10, L.paint); }
-    // 腮紅、鼻影
-    if (L.sex === 'F') { G.f(17, 9.5, mix(sk, '#c87a6a', .4)); G.f(17.5, 9.5, mix(sk, '#c87a6a', .25)); }
+      G.fr(16.5, 7, 3, 2, sk);
+      G.f(17, 7.5, ink); G.f(17, 8, ink);
+      G.fr(18.5, 7.5, 1, 1, ink); G.f(18.5, 7.5, '#f4f0e8');
+      if (F) { G.f(19.5, 7.5, ink); G.f(17, 7, ink); }
+    } else { G.fr(16.5, 7, 3, 2, sk); G.fl(16.5, 7, 19.5, 7, '#3a3630'); G.f(17, 7.5, ink); G.fr(18.5, 7.5, 1, 1, ink); G.f(18.5, 7.5, '#cfd8d4'); G.f(16.5, 7.5, '#3a3630'); G.f(19.5, 7.5, '#3a3630'); G.f(19.5, 8, '#3a3630'); }
+    // 嘴（印刷線條）
+    if (!L.beard && !L.mask) {
+      G.fr(16.5, 9.5, 3, 1.5, sk);
+      var mc = F ? '#8a3a36' : ink, M = {
+        smile: [[17, 9.5], [17.5, 10], [18, 10], [18.5, 10], [19, 9.5]],
+        grin: [[17, 9.5], [17.5, 10], [18, 10], [18.5, 10], [19, 10], [19.5, 9.5]],
+        smirk: [[17.5, 10], [18, 10], [18.5, 10], [19, 9.5]],
+        frown: [[17, 10], [17.5, 9.5], [18, 9.5], [18.5, 9.5], [19, 10]],
+        calm: [[17.5, 10], [18, 10], [18.5, 10]],
+      }[ex] || [];
+      M.forEach(function (p) { G.f(p[0], p[1], mc); });
+      if (ex === 'grin') { G.f(18, 9.5, '#f4f0e8'); G.f(18.5, 9.5, '#f4f0e8'); }
+      if (F) { G.f(16.5, 9, mix(sk, '#c86a6a', .45)); G.f(19.5, 9, mix(sk, '#c86a6a', .35)); }
+    }
+    if (L.beard) { G.fl(16, 10, 16, 11.5, shade(L.beard, .22)); G.fl(18, 10.5, 18, 12, shade(L.beard, -.2)); var bm = ex === 'frown' ? [[17.5, 10], [18, 9.5], [18.5, 9.5], [19, 10]] : [[17.5, 9.5], [18, 10], [18.5, 10], [19, 9.5]]; bm.forEach(function (p) { G.f(p[0], p[1], ink); }); }
+    // 頭的亮面（塑膠光澤）與脖子接縫
+    if (!helm) { G.f(15.5, 7.5, shade(sk, .25)); G.f(15.5, 8, shade(sk, .18)); }
+    if (!L.beard && !L.mask && !helm) G.fl(14.5, 11.5, 19.5, 11.5, shade(sk, -.14));
+    if (L.paint) { G.fl(15.5, 8.5, 16.5, 9, L.paint); G.fl(15.5, 9.5, 16, 10, L.paint); }
     // 耳朵（人類）
-    if (!helm && st !== 'hood' && !L.ears) { G.f(14, 8.5, shade(sk, -.2)); G.f(14, 9, shade(sk, -.12)); }
     // 頭髮：光澤帶＋髮絲
     if (hc && !helm && st !== 'hood' && st !== 'bald') {
       G.fl(14, 4.5, 16.5, 4.5, shade(hc, .3)); G.fl(13, 5.5, 14, 5, shade(hc, .2));

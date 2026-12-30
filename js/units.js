@@ -38,7 +38,7 @@
     U('gorm', '戈姆', 'gen', [92, 82, 50, 62], [['st2', '碎骨斧'], ['sw2', '血旋風'], ['be2', '屠戮'], ['ro2', '恐嚇']], 'empire', 'drain', { side: 'enemy', tp: 1.2 }),
   ];
   // ─── 雜兵（帝國軍）───
-  var IMP = { skin: '#e0bc98', main: '#5a2e2e', sub: '#7a4a3a', metal: '#5e5a5e', pants: '#3a3034', boots: '#3a3236' };
+  var IMP = { expr: 'frown', skin: '#e0bc98', main: '#5a2e2e', sub: '#7a4a3a', metal: '#5e5a5e', pants: '#3a3034', boots: '#3a3236' };
   function G(id, name, type, st, moves, tb, ts, lk, o) { O.UNITS.push(Object.assign({ id: id, name: name, type: type, str: st[0], lead: st[1], int: st[2], agi: st[3], moves: moves, tb: tb, ts: ts, tp: .54, side: 'enemy', look: Object.assign({ sex: 'M' }, IMP, lk) }, o || {})); }
   G('imp_spear', '帝國槍兵', 'gen', [62, 56, 30, 58], [['pi1', '突刺'], ['st1', '重擊'], ['gu1', '列陣'], ['be1', '衝殺']], 'bi', 'counter', { hairStyle: 'helm', armor: 'plate', weapon: 'spear', shield: '#4a2a2a' });
   G('imp_sword', '帝國劍兵', 'gen', [66, 52, 30, 62], [['st2', '破甲斬'], ['st1', '重擊'], ['be1', '衝殺'], ['sw1', '橫掃']], 'yong', 'drain', { hairStyle: 'helm', armor: 'plate', weapon: 'sword' });
