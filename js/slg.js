@@ -612,7 +612,7 @@
     s.units.forEach(function (o) { var u = mkUnit(o, o.side); if (o.side === 1) { u.lv = o.lv; u.g = makeG(o.id, o.lv, null); u.max = maxOf(u); } u.hp = Math.min(o.hp, u.max); u.mp = o.mp != null ? Math.min(o.mp, u.g.mpMax) : u.g.mpMax; u.tiles = o.tiles || 0; u.load = o.load; u.items = o.items || []; M.units.push(u); });
     buildBase(); setExtra('');
     // 回到那個回合開始（不重跑事件）
-    M.turn = s.turn; M.phase = 0; M.units.forEach(function (u) { u.moved = false; }); M.busy = false; render();
+    M.turn = s.turn; M.phase = 0; M.units.forEach(function (u) { u.moved = false; }); clearSel(); M.busy = false; render();
   }
 
   // ─── 選取與行動 ───
